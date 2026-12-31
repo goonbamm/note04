@@ -1,6 +1,10 @@
 @import "tailwindcss";
 
 :root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
   --page-bg: #f6f8fb;
   --ink-primary: #0d0e11;
   --ink-secondary: #2c3039;
@@ -74,6 +78,7 @@ html[data-theme="dark"] {
   box-sizing: border-box;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
 }
 
 html,
@@ -88,7 +93,7 @@ body {
   overflow-x: hidden;
   font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
   scrollbar-width: none;
-  transition: background-color 0.25s ease, color 0.25s ease;
+  transition: background-color 340ms var(--ease-out), color 280ms var(--ease-out);
 }
 
 html::-webkit-scrollbar,
@@ -121,6 +126,25 @@ textarea.paper-textarea {
 input::placeholder,
 textarea::placeholder {
   color: var(--ink-subtle);
+}
+
+/* Tactile iOS pressable motion (GPU-only transform, snappy 150ms ease-out) */
+.tactile {
+  transition: transform 150ms var(--ease-out), opacity 160ms ease, color 180ms ease;
+  will-change: transform;
+}
+
+.tactile:active {
+  transform: scale(0.955);
+}
+
+.tactile-subtle {
+  transition: transform 160ms var(--ease-out), opacity 180ms ease;
+  will-change: transform;
+}
+
+.tactile-subtle:active {
+  transform: scale(0.985);
 }
 
 /* Transparent DOM container whose real-time iOS 26 Liquid Glass is rendered by PureDotGlassStage WebGL2 */
@@ -170,23 +194,32 @@ textarea::placeholder {
   background: var(--pill-bg);
   border: 1px solid var(--pill-border);
   box-shadow: var(--pill-shadow);
-  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease, box-shadow 0.2s ease;
-}
-
-.crystal-pill:hover {
-  background: var(--pill-bg-hover);
+  transition: transform 150ms var(--ease-out), background 180ms ease, box-shadow 180ms ease;
 }
 
 .crystal-pill:active {
-  transform: scale(0.96);
+  transform: scale(0.94);
 }
 
 .archive-row {
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 180ms var(--ease-out);
+  will-change: transform;
 }
 
-.archive-row:hover {
-  transform: translateY(-1px);
+.archive-row:active {
+  transform: scale(0.988);
+}
+
+/* Gate hover-lift strictly to fine pointers so iOS touch taps never stick in hovered state */
+@media (hover: hover) and (pointer: fine) {
+  .crystal-pill:hover {
+    background: var(--pill-bg-hover);
+    transform: scale(1.03);
+  }
+
+  .archive-row:hover {
+    transform: translateY(-2px);
+  }
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -195,4 +228,13 @@ textarea::placeholder {
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }

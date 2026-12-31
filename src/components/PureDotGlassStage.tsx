@@ -6,6 +6,7 @@ export type ThemeMode = 'light' | 'dark';
 interface PureDotGlassStageProps {
   view: AppView;
   theme: ThemeMode;
+  motionKey?: string;
   impulseRef: React.MutableRefObject<number>;
 }
 
@@ -13,25 +14,31 @@ const MAX_LENSES = 10;
 
 /**
  * Pure Clean Light / Dark Studio Canvas + Real-Time WebGL2 Apple iOS 26 Iridescent Liquid Glass Engine:
- *   - ZERO dot-matrix clutter: spotless studio white (Light Mode) or spotless obsidian black (Dark Mode)
- *   - Preserves the exact iOS 26 Convex-Squircle Liquid Glass feel:
- *       * Soft studio elevation & contact shadow
- *       * Sculpted 3D convex bevel shading & cut-crystal outer lip
- *       * Thin-film iridescent rainbow prism sheen around curved edges & squircle corners
- *       * Wet double specular bevel rims reacting live to pointer / touch / motion
- *   - 100% pure fragment shader (zero 2D canvas uploads) -> effortless 60/120fps on iOS Safari.
+ *   - Liquid-inertia spring smoothing on pointer/touch light (`smoothMx`, `smoothMy`)
+ *   - Silky real-time crossfade interpolation (`darkMix`) when toggling Light <-> Dark Mode
+ *   - Instant 60/120fps wake on view, note, theme, touch, scroll, or DOM layout transitions so
+ *     WebGL2 glass rims stay locked 1:1 with Framer Motion springs at all times
+ *   - Respects `prefers-reduced-motion: reduce`.
  */
-export const PureDotGlassStage: React.FC<PureDotGlassStageProps> = ({ view, theme, impulseRef }) => {
+export const PureDotGlassStage: React.FC<PureDotGlassStageProps> = ({
+  view,
+  theme,
+  motionKey,
+  impulseRef,
+}) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const viewRef = useRef(view);
   const themeRef = useRef<ThemeMode>(theme);
+  const wakeRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     viewRef.current = view;
-  }, [view]);
+    wakeRef.current?.();
+  }, [view, motionKey]);
 
   useEffect(() => {
     themeRef.current = theme;
+    wakeRef.current?.();
   }, [theme]);
 
   useEffect(() => {
@@ -44,6 +51,8 @@ export const PureDotGlassStage: React.FC<PureDotGlassStageProps> = ({ view, them
       powerPreference: 'high-performance',
     });
     if (!gl) return;
+
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
     const vsSrc = `#version 300 es
 in vec2 aPos;
@@ -81,7 +90,7 @@ void main() {
   vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
   vec2 uv = px / uRes;
 
-  // Spotless Pure Light (Studio White) or Pure Dark (Obsidian Black) canvas — ZERO dots, ZERO clutter
+  // Spotless Pure Light (Studio White) or Pure Dark (Obsidian Black) canvas
   vec3 lightBg = mix(vec3(0.955, 0.962, 0.975), vec3(0.990, 0.992, 0.997), uv.y);
   vec3 darkBg = mix(vec3(0.022, 0.023, 0.030), vec3(0.042, 0.045, 0.058), uv.y);
   vec3 col = mix(lightBg, darkBg, uDark);
@@ -103,16 +112,11 @@ void main() {
     float d = sdRoundedBox(p, halfSize, radius);
     if (d > pad) continue;
 
-    // Soft studio elevation shadow beneath floating glass slab/pill
+    // Smoothly interpolated elevation shadow across Light <-> Dark morph
     if (d > 0.0) {
-      if (uDark < 0.5) {
-        float diffuse = exp(-d / (16.0 * uDpr)) * 0.085;
-        float contact = exp(-d / (3.4 * uDpr)) * 0.052;
-        col *= (1.0 - diffuse - contact);
-      } else {
-        float sh = exp(-d / (14.0 * uDpr)) * 0.55;
-        col *= (1.0 - sh);
-      }
+      float lightShadow = exp(-d / (16.0 * uDpr)) * 0.085 + exp(-d / (3.4 * uDpr)) * 0.052;
+      float darkShadow = exp(-d / (14.0 * uDpr)) * 0.55;
+      col *= (1.0 - mix(lightShadow, darkShadow, uDark));
       continue;
     }
 
@@ -140,10 +144,10 @@ void main() {
     float botBounce = pow(max(0.0, dot(grad, -lightDir)), 2.35) * 0.58;
     float ptrSpec = pow(max(0.0, dot(grad, toPointer)), 3.0) * 0.55;
 
-    // Continuous Apple iOS 26 thin-film optical spectrum phase along bevel normal, corners & pointer
+    // Continuous Apple iOS 26 thin-film optical spectrum phase
     float angle = atan(grad.y, grad.x);
     float cornerBoost = 1.0 + 0.65 * pow(abs(grad.x * grad.y) * 2.0, 1.35);
-    float specPhase = angle * 1.55 + dot(normP, vec2(1.45, -1.15)) + uTime * 0.35 + (uMouse.x - 0.5) * 2.4;
+    float specPhase = angle * 1.55 + dot(normP, vec2(1.45, -1.15)) + uTime * 0.32 + (uMouse.x - 0.5) * 2.4;
 
     vec3 prism = vec3(
       0.54 + 0.46 * cos(specPhase + 0.15),
@@ -152,60 +156,35 @@ void main() {
     );
     vec3 crystalPrism = mix(vec3(0.98), prism, 0.82);
 
-    // Subtle 3D convex bevel volume shading (gives authentic curved glass lens depth even on solid backgrounds!)
     float bevelCurve = pow(1.0 - t, 2.30) * (0.36 + 0.38 * topSpec + 0.30 * botBounce + 0.30 * ptrSpec) * cornerBoost;
     float iridRim = exp(-abs(edgeDist - 3.6 * uDpr) / (2.7 * uDpr)) * (0.42 + 0.48 * topSpec + 0.38 * botBounce + 0.36 * ptrSpec) * cornerBoost;
     float bevelShade = (1.0 - h) * dot(grad, -lightDir);
 
-    vec3 glass;
-    if (uDark < 0.5) {
-      // === LIGHT MODE: Ultra-Clean Crystal Water Glass on Pure Studio White ===
-      glass = mix(col, vec3(0.996, 0.998, 1.0), glassTint);
-      // Subtle 3D convex optical thickness depth along bevel slope
-      glass -= vec3(clamp(bevelShade, 0.0, 1.0) * 0.035);
-      glass += vec3(clamp(-bevelShade, 0.0, 1.0) * 0.025);
+    // Compute Light Glass and Dark Glass smoothly and blend by uDark for seamless liquid theme morphing!
+    vec3 lightGlass = mix(lightBg, vec3(0.996, 0.998, 1.0), glassTint);
+    lightGlass -= vec3(clamp(bevelShade, 0.0, 1.0) * 0.035);
+    lightGlass += vec3(clamp(-bevelShade, 0.0, 1.0) * 0.025);
+    lightGlass = mix(lightGlass, lightGlass * mix(vec3(1.0), crystalPrism, 0.86), clamp(bevelCurve * 0.72 * prismScale, 0.0, 0.60));
+    lightGlass = mix(lightGlass, mix(crystalPrism, vec3(1.0), 0.16), clamp(iridRim * 0.64 * prismScale, 0.0, 0.60));
+    float lipShade = outerLip * (0.18 + (1.0 - topSpec) * 0.12);
+    vec3 lipCol = mix(vec3(0.14, 0.18, 0.28), prism * 0.62, 0.60);
+    lightGlass = mix(lightGlass, lipCol, lipShade);
+    float whiteSpec = clamp(specBand * (0.48 + topSpec * 0.46 + botBounce * 0.28 + ptrSpec * 0.32), 0.0, 0.92);
+    lightGlass = mix(lightGlass, vec3(1.0), whiteSpec);
+    lightGlass = mix(lightGlass, mix(vec3(1.0), crystalPrism, 0.44), clamp(innerRing * (0.30 + topSpec * 0.36), 0.0, 0.70));
+    lightGlass = mix(lightGlass, vec3(1.0), smoothstep(0.25, -halfSize.y, p.y) * 0.06);
 
-      // 1. Thin-film rainbow sheen across curved bevel & squircle corners
-      glass = mix(glass, glass * mix(vec3(1.0), crystalPrism, 0.86), clamp(bevelCurve * 0.72 * prismScale, 0.0, 0.60));
+    vec3 darkGlass = mix(darkBg, vec3(0.105, 0.115, 0.148), 0.48 + glassTint * 0.32);
+    darkGlass += vec3(clamp(-bevelShade, 0.0, 1.0) * 0.06);
+    darkGlass -= vec3(clamp(bevelShade, 0.0, 1.0) * 0.025);
+    darkGlass += prism * clamp(bevelCurve * 0.28 * prismScale, 0.0, 0.26);
+    darkGlass += mix(prism, vec3(1.0), 0.22) * clamp(iridRim * 0.36 * prismScale, 0.0, 0.38);
+    float outerBright = outerLip * (0.28 + topSpec * 0.48 + botBounce * 0.35 + ptrSpec * 0.38);
+    darkGlass += mix(vec3(1.0), prism, 0.42) * outerBright;
+    darkGlass += mix(vec3(1.0), prism, 0.35) * (innerRing * (0.14 + topSpec * 0.24));
+    darkGlass += vec3(smoothstep(0.2, -halfSize.y, p.y) * 0.085);
 
-      // 2. Luminous iridescent prism ribbon nestled inside the specular rim
-      glass = mix(glass, mix(crystalPrism, vec3(1.0), 0.16), clamp(iridRim * 0.64 * prismScale, 0.0, 0.60));
-
-      // 3. Delicate prismatic cut-crystal outer lip (defines glass cleanly on pure white)
-      float lipShade = outerLip * (0.18 + (1.0 - topSpec) * 0.12);
-      vec3 lipCol = mix(vec3(0.14, 0.18, 0.28), prism * 0.62, 0.60);
-      glass = mix(glass, lipCol, lipShade);
-
-      // 4. Wet pure-white specular catch-light peak & secondary inner bevel ring
-      float whiteSpec = clamp(specBand * (0.48 + topSpec * 0.46 + botBounce * 0.28 + ptrSpec * 0.32), 0.0, 0.92);
-      glass = mix(glass, vec3(1.0), whiteSpec);
-      glass = mix(glass, mix(vec3(1.0), crystalPrism, 0.44), clamp(innerRing * (0.30 + topSpec * 0.36), 0.0, 0.70));
-
-      // Gentle upper dome gloss sheen
-      float topGloss = smoothstep(0.25, -halfSize.y, p.y) * 0.06;
-      glass = mix(glass, vec3(1.0), topGloss);
-    } else {
-      // === DARK MODE: Pure Obsidian Liquid Glass with Iridescent Specular Bevel ===
-      glass = mix(col, vec3(0.105, 0.115, 0.148), 0.48 + glassTint * 0.32);
-      // Subtle 3D convex bevel contour lighting
-      glass += vec3(clamp(-bevelShade, 0.0, 1.0) * 0.06);
-      glass -= vec3(clamp(bevelShade, 0.0, 1.0) * 0.025);
-
-      // 1. Luminous thin-film iridescent rainbow glow along curved bevel & squircle corners
-      glass += prism * clamp(bevelCurve * 0.28 * prismScale, 0.0, 0.26);
-
-      // 2. Iridescent prism rim ribbon inside the crystal edge
-      glass += mix(prism, vec3(1.0), 0.22) * clamp(iridRim * 0.36 * prismScale, 0.0, 0.38);
-
-      // 3. Crisp double crystal specular bevel highlight (matching Apple Vision Pro / iOS 26 Dark Mode)
-      float outerBright = outerLip * (0.28 + topSpec * 0.48 + botBounce * 0.35 + ptrSpec * 0.38);
-      glass += mix(vec3(1.0), prism, 0.42) * outerBright;
-      glass += mix(vec3(1.0), prism, 0.35) * (innerRing * (0.14 + topSpec * 0.24));
-
-      // Gentle overhead glass dome sheen
-      float topGloss = smoothstep(0.2, -halfSize.y, p.y) * 0.085;
-      glass += vec3(topGloss);
-    }
+    vec3 glass = mix(lightGlass, darkGlass, uDark);
 
     float aa = smoothstep(0.0, 1.35 * uDpr, edgeDist);
     col = mix(col, clamp(glass, 0.0, 1.0), aa);
@@ -256,9 +235,13 @@ void main() {
     let cw = 1;
     let ch = 1;
     let dpr = 1;
-    let mx = 0.5;
-    let my = 0.35;
+    let targetMx = 0.5;
+    let targetMy = 0.35;
+    let smoothMx = 0.5;
+    let smoothMy = 0.35;
+    let darkMix = themeRef.current === 'dark' ? 1.0 : 0.0;
     let lastActiveMs = 0;
+    let lastNow = performance.now();
     let t = 0;
     let raf = 0;
     let idleTimer = 0;
@@ -281,17 +264,18 @@ void main() {
     const rectsData = new Float32Array(MAX_LENSES * 4);
     const paramsData = new Float32Array(MAX_LENSES * 4);
 
-    const scheduleNext = (now: number) => {
+    const scheduleNext = (now: number, settling: boolean) => {
       if (disposed) return;
       const focused = document.hasFocus();
-      const active = focused && (now - lastActiveMs < 900 || impulseRef.current > 0.08);
+      const active =
+        focused && (settling || now - lastActiveMs < 1400 || impulseRef.current > 0.03);
       if (active) {
         raf = requestAnimationFrame(drawFrame);
       } else {
         idleTimer = window.setTimeout(() => {
           idleTimer = 0;
           if (!disposed) raf = requestAnimationFrame(drawFrame);
-        }, focused ? 180 : 450);
+        }, focused ? (reducedMotion ? 500 : 120) : 450);
       }
     };
 
@@ -303,11 +287,12 @@ void main() {
         if (!disposed) raf = requestAnimationFrame(drawFrame);
       }
     };
+    wakeRef.current = wake;
 
     const onPointerMove = (e: PointerEvent) => {
       if (window.innerWidth > 0 && window.innerHeight > 0) {
-        mx = e.clientX / window.innerWidth;
-        my = e.clientY / window.innerHeight;
+        targetMx = e.clientX / window.innerWidth;
+        targetMy = e.clientY / window.innerHeight;
         wake();
       }
     };
@@ -315,8 +300,8 @@ void main() {
     const onTouchMove = (e: TouchEvent) => {
       const touch = e.touches[0];
       if (touch && window.innerWidth > 0 && window.innerHeight > 0) {
-        mx = touch.clientX / window.innerWidth;
-        my = touch.clientY / window.innerHeight;
+        targetMx = touch.clientX / window.innerWidth;
+        targetMy = touch.clientY / window.innerHeight;
         wake();
       }
     };
@@ -326,22 +311,44 @@ void main() {
     window.addEventListener('scroll', wake, { passive: true });
     window.addEventListener('pointerdown', wake, { passive: true });
     window.addEventListener('keydown', wake, { passive: true });
-    window.addEventListener('resize', syncSize);
+    window.addEventListener('resize', () => {
+      syncSize();
+      wake();
+    });
     syncSize();
 
     const drawFrame = (now: number) => {
       if (disposed) return;
       if (document.hidden) {
-        scheduleNext(now);
+        lastNow = now;
+        scheduleNext(now, false);
         return;
       }
 
-      const active = document.hasFocus() && (now - lastActiveMs < 900 || impulseRef.current > 0.08);
-      syncSize();
-      t += (active ? 0.011 : 0.020) + impulseRef.current * 0.012;
-      impulseRef.current *= 0.90;
+      // Frame-rate independent exponential smoothing (silky identical feel on 60Hz & 120Hz ProMotion!)
+      const dt = Math.min(0.05, Math.max(0.004, (now - lastNow) / 1000));
+      lastNow = now;
+      const pointerEase = 1 - Math.exp(-dt * 9.5);
+      const themeEase = reducedMotion ? 1 : 1 - Math.exp(-dt * 10.5);
 
-      // Collect all `[data-glass-lens]` elements (Header pill + Editor slab + Feedback Lens + Archive rows + Mobile pill)
+      smoothMx += (targetMx - smoothMx) * pointerEase;
+      smoothMy += (targetMy - smoothMy) * pointerEase;
+
+      const targetDark = themeRef.current === 'dark' ? 1.0 : 0.0;
+      darkMix += (targetDark - darkMix) * themeEase;
+      if (Math.abs(targetDark - darkMix) < 0.002) darkMix = targetDark;
+
+      const settling =
+        Math.abs(targetDark - darkMix) > 0.002 ||
+        Math.abs(targetMx - smoothMx) > 0.0015 ||
+        Math.abs(targetMy - smoothMy) > 0.0015;
+
+      syncSize();
+      if (!reducedMotion) {
+        t += dt * 0.72 + impulseRef.current * dt * 1.15;
+      }
+      impulseRef.current *= Math.exp(-dt * 4.5);
+
       const nodes = document.querySelectorAll<HTMLElement>('[data-glass-lens]');
       let count = 0;
       for (let i = 0; i < nodes.length && count < MAX_LENSES; i++) {
@@ -358,12 +365,12 @@ void main() {
 
         if (kind === 'header-pill' || kind === 'mobile-pill') {
           paramsData[idx] = 999 * dpr;
-          paramsData[idx + 1] = 22.0;  // curved iOS pill bezel
-          paramsData[idx + 2] = 0.42;  // clean subtle crystal body lift
-          paramsData[idx + 3] = 1.0;   // full iridescent prism sheen
+          paramsData[idx + 1] = 22.0;
+          paramsData[idx + 2] = 0.42;
+          paramsData[idx + 3] = 1.0;
         } else if (kind === 'editor-slab') {
           paramsData[idx] = 26 * dpr;
-          paramsData[idx + 1] = 42.0;  // wide sculpted optical bezel
+          paramsData[idx + 1] = 42.0;
           paramsData[idx + 2] = 0.52;
           paramsData[idx + 3] = 0.96;
         } else if (kind === 'feedback-slab') {
@@ -388,25 +395,23 @@ void main() {
       gl.useProgram(prog);
       gl.uniform2f(uRes, glCanvas.width, glCanvas.height);
       gl.uniform1f(uDpr, dpr);
-      gl.uniform2f(uMouse, mx, my);
+      gl.uniform2f(uMouse, smoothMx, smoothMy);
       gl.uniform1f(uTime, t);
-      gl.uniform1f(uDark, themeRef.current === 'dark' ? 1.0 : 0.0);
+      gl.uniform1f(uDark, darkMix);
       gl.uniform1i(uCount, count);
       gl.uniform4fv(uRects, rectsData);
       gl.uniform4fv(uParams, paramsData);
 
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      scheduleNext(now);
+      scheduleNext(now, settling);
     };
 
-    // Immediately re-render whenever theme or view changes
-    wake();
     raf = requestAnimationFrame(drawFrame);
     return () => {
       disposed = true;
+      wakeRef.current = null;
       cancelAnimationFrame(raf);
       window.clearTimeout(idleTimer);
-      window.removeEventListener('resize', syncSize);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('touchmove', onTouchMove);
       window.removeEventListener('scroll', wake);

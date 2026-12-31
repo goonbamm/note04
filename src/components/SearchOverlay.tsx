@@ -10,6 +10,8 @@ interface SearchOverlayProps {
   onSelect: (id: string) => void;
 }
 
+const EASE_OUT: [number, number, number, number] = [0.23, 1, 0.32, 1];
+
 export const SearchOverlay: React.FC<SearchOverlayProps> = ({ open, notes, onClose, onSelect }) => {
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -39,15 +41,16 @@ export const SearchOverlay: React.FC<SearchOverlayProps> = ({ open, notes, onClo
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
+          transition={{ duration: 0.18, ease: EASE_OUT }}
           onClick={onClose}
           style={{ backgroundColor: 'var(--modal-backdrop)' }}
-          className="fixed inset-0 z-50 flex items-start justify-center pt-20 px-4 backdrop-blur-[5px]"
+          className="fixed inset-0 z-50 flex items-start justify-center pt-20 px-4 backdrop-blur-[6px]"
         >
           <motion.div
-            initial={{ opacity: 0, y: -12, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -10, scale: 0.98 }}
-            transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+            initial={{ opacity: 0, y: -10, scale: 0.96, filter: 'blur(2px)' }}
+            animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
+            exit={{ opacity: 0, y: -8, scale: 0.97, filter: 'blur(2px)' }}
+            transition={{ duration: 0.22, ease: EASE_OUT }}
             onClick={(e) => e.stopPropagation()}
             className="crystal-slab w-full max-w-[560px] rounded-[26px] p-5"
           >
@@ -65,7 +68,7 @@ export const SearchOverlay: React.FC<SearchOverlayProps> = ({ open, notes, onClo
                   type="button"
                   onClick={onClose}
                   aria-label="닫기"
-                  className="w-7 h-7 rounded-full flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink-primary)] transition cursor-pointer"
+                  className="tactile w-7 h-7 rounded-full flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-pointer"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -85,7 +88,7 @@ export const SearchOverlay: React.FC<SearchOverlayProps> = ({ open, notes, onClo
                         onSelect(n.id);
                         onClose();
                       }}
-                      className="w-full text-left py-3.5 px-2.5 flex items-center justify-between gap-4 hover:bg-[var(--hover-wash)] rounded-xl transition cursor-pointer"
+                      className="tactile-subtle w-full text-left py-3.5 px-2.5 flex items-center justify-between gap-4 hover:bg-[var(--hover-wash)] rounded-xl cursor-pointer"
                     >
                       <div className="flex items-center gap-3.5 min-w-0">
                         <span className="font-mono text-xs text-[var(--ink-muted)] shrink-0">

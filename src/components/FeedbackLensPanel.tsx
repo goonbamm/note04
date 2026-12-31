@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Check, Plus, Trash2, X } from 'lucide-react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, type PanInfo } from 'framer-motion';
 import type { FeedbackItem } from '../types';
 
 interface FeedbackLensPanelProps {
@@ -11,6 +11,9 @@ interface FeedbackLensPanelProps {
   mobileOpen: boolean;
   onMobileClose: () => void;
 }
+
+const EASE_OUT: [number, number, number, number] = [0.23, 1, 0.32, 1];
+const EASE_DRAWER: [number, number, number, number] = [0.32, 0.72, 0, 1];
 
 const LensBody: React.FC<{
   feedbacks: FeedbackItem[];
@@ -31,6 +34,12 @@ const LensBody: React.FC<{
 
   return (
     <div className="relative z-10 flex flex-col h-full min-h-[360px] sm:min-h-[412px]">
+      {onClose && (
+        <div className="flex justify-center -mt-2 mb-3">
+          <span className="w-9 h-1 rounded-full bg-[var(--ink-subtle)] opacity-50" />
+        </div>
+      )}
+
       <div className="flex items-center justify-between mb-6">
         <h2 className="text-[18px] font-bold tracking-[-0.025em] text-[var(--ink-primary)]">
           피드백 렌즈
@@ -60,32 +69,50 @@ const LensBody: React.FC<{
               <motion.li
                 key={fb.id}
                 layout
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.96 }}
+                initial={{ opacity: 0, y: 8, scale: 0.97 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -4, scale: 0.96 }}
+                transition={{ duration: 0.22, ease: EASE_OUT }}
                 className="group flex items-start gap-3"
               >
-                <button
+                <motion.button
                   type="button"
+                  whileTap={{ scale: 0.86 }}
                   onClick={() => onToggle(fb.id)}
                   aria-label={fb.done ? '미완료로 변경' : '완료 표시'}
-                  className={`mt-[2px] w-[18px] h-[18px] rounded-full flex items-center justify-center shrink-0 transition cursor-pointer ${
+                  className={`mt-[2px] w-[18px] h-[18px] rounded-full flex items-center justify-center shrink-0 transition-colors duration-200 cursor-pointer ${
                     fb.done
                       ? 'bg-[var(--btn-solid-bg)] text-[var(--btn-solid-ink)] border border-transparent'
                       : 'border border-[var(--check-border)] bg-[var(--check-bg)] hover:border-[var(--ink-primary)]'
                   }`}
                 >
-                  {fb.done && <Check className="w-3 h-3 stroke-[3]" />}
-                </button>
+                  <AnimatePresence initial={false}>
+                    {fb.done && (
+                      <motion.span
+                        key="check"
+                        initial={{ scale: 0.5, opacity: 0 }}
+                        animate={{ scale: 1, opacity: 1 }}
+                        exit={{ scale: 0.5, opacity: 0 }}
+                        transition={{ type: 'spring', stiffness: 520, damping: 24 }}
+                        className="flex items-center justify-center"
+                      >
+                        <Check className="w-3 h-3 stroke-[3]" />
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+                </motion.button>
 
-                <div className="flex-1 min-w-0 cursor-pointer" onClick={() => onToggle(fb.id)}>
+                <div
+                  className="tactile-subtle flex-1 min-w-0 cursor-pointer"
+                  onClick={() => onToggle(fb.id)}
+                >
                   {fb.quote && (
                     <div className="text-[11.5px] text-[var(--ink-muted)] truncate mb-0.5 pl-2 border-l-2 border-[var(--hairline)]">
                       “{fb.quote}”
                     </div>
                   )}
                   <span
-                    className={`block text-[14.5px] leading-[1.48] tracking-[-0.015em] break-keep transition ${
+                    className={`block text-[14.5px] leading-[1.48] tracking-[-0.015em] break-keep transition-[color,opacity] duration-200 ${
                       fb.done
                         ? 'text-[var(--ink-muted)] line-through opacity-75'
                         : 'text-[var(--ink-primary)]'
@@ -99,7 +126,7 @@ const LensBody: React.FC<{
                   type="button"
                   onClick={() => onDelete(fb.id)}
                   aria-label="피드백 삭제"
-                  className="opacity-0 group-hover:opacity-50 hover:!opacity-100 p-0.5 text-[var(--ink-muted)] transition cursor-pointer shrink-0"
+                  className="tactile opacity-0 group-hover:opacity-50 hover:!opacity-100 p-0.5 text-[var(--ink-muted)] cursor-pointer shrink-0"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -156,6 +183,12 @@ export const FeedbackLensPanel: React.FC<FeedbackLensPanelProps> = ({
     return () => window.removeEventListener('pointermove', onMove);
   }, []);
 
+  const handleDragEnd = (_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
+    if (info.offset.y > 85 || info.velocity.y > 360) {
+      onMobileClose();
+    }
+  };
+
   return (
     <>
       {/* Desktop Tall Beveled Liquid Glass Slab */}
@@ -172,24 +205,29 @@ export const FeedbackLensPanel: React.FC<FeedbackLensPanelProps> = ({
         />
       </aside>
 
-      {/* Mobile Crystal Bottom Sheet */}
+      {/* Mobile Native-Feel Swipe-to-Dismiss iOS Crystal Bottom Sheet */}
       <AnimatePresence>
         {mobileOpen && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: 0.22, ease: EASE_OUT }}
             onClick={onMobileClose}
             style={{ backgroundColor: 'var(--modal-backdrop)' }}
-            className="lg:hidden fixed inset-0 z-50 flex items-end justify-center p-3 backdrop-blur-[5px]"
+            className="lg:hidden fixed inset-0 z-50 flex items-end justify-center p-3 backdrop-blur-[6px]"
           >
             <motion.div
-              initial={{ y: 44, opacity: 0 }}
+              initial={{ y: '100%', opacity: 0.6 }}
               animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 44, opacity: 0 }}
-              transition={{ type: 'spring', stiffness: 400, damping: 34 }}
+              exit={{ y: '100%', opacity: 0.6 }}
+              transition={{ duration: 0.34, ease: EASE_DRAWER }}
+              drag="y"
+              dragConstraints={{ top: 0 }}
+              dragElastic={{ top: 0.06, bottom: 0.42 }}
+              onDragEnd={handleDragEnd}
               onClick={(e) => e.stopPropagation()}
-              className="crystal-slab w-full max-w-[440px] rounded-[28px] p-6"
+              className="crystal-slab w-full max-w-[440px] rounded-[28px] p-6 touch-pan-x"
             >
               <LensBody
                 feedbacks={feedbacks}
