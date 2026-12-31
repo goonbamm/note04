@@ -228,21 +228,21 @@ export const KineticGlassHeader: React.FC<KineticGlassHeaderProps> = ({
 
               <div className="sm:absolute sm:left-1/2 sm:-translate-x-1/2 sm:top-0 max-w-full">
                 <div
-                  className="liquid-glass liquid-glass-pill h-[48px] sm:h-[56px] px-3 sm:px-5 rounded-full inline-flex items-center gap-1 sm:gap-1.5 max-w-full overflow-x-auto no-scrollbar"
+                  className="liquid-glass liquid-glass-pill h-[46px] sm:h-[56px] px-2.5 sm:px-5 rounded-full inline-flex items-center gap-0.5 sm:gap-1.5 max-w-full overflow-x-auto no-scrollbar"
                 >
                   {recentThree.map((n, idx) => {
                     const isCurrent = n.id === activeNote?.id;
                     return (
                       <React.Fragment key={n.id}>
                         {idx > 0 && (
-                          <span className="relative z-10 text-[var(--ink-subtle)] text-xs select-none opacity-60">
+                          <span className="relative z-10 text-[var(--ink-subtle)] text-[11px] select-none opacity-60">
                             ·
                           </span>
                         )}
                         <button
                           type="button"
                           onClick={() => onSelectNote(n.id)}
-                          className={`relative z-10 tactile px-2.5 sm:px-3 py-1.5 rounded-full text-[13px] sm:text-[14px] whitespace-nowrap cursor-pointer ${
+                          className={`relative z-10 tactile px-2 sm:px-3 py-1 sm:py-1.5 rounded-full text-[12.5px] sm:text-[14px] whitespace-nowrap cursor-pointer ${
                             isCurrent
                               ? 'text-[var(--ink-primary)] font-semibold'
                               : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)] font-normal'
@@ -263,24 +263,24 @@ export const KineticGlassHeader: React.FC<KineticGlassHeaderProps> = ({
                     );
                   })}
 
-                  <div className="relative z-10 flex items-center gap-1 pl-1.5 sm:pl-2.5 ml-0.5">
+                  <div className="relative z-10 flex items-center gap-0.5 sm:gap-1 pl-1 sm:pl-2.5">
                     <button
                       type="button"
                       onClick={onOpenSearch}
                       title="검색 (⌘K)"
                       aria-label="검색"
-                      className="tactile w-8 h-8 rounded-full flex items-center justify-center text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--hover-wash)] cursor-pointer"
+                      className="tactile w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--hover-wash)] cursor-pointer"
                     >
-                      <Search className="w-[16.5px] h-[16.5px] stroke-[1.9]" />
+                      <Search className="w-[15.5px] h-[15.5px] sm:w-[16.5px] sm:h-[16.5px] stroke-[1.9]" />
                     </button>
                     <button
                       type="button"
                       onClick={onCreateNote}
                       title="새 노트"
                       aria-label="새 노트"
-                      className="tactile w-8 h-8 rounded-full flex items-center justify-center text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--hover-wash)] cursor-pointer"
+                      className="tactile w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--hover-wash)] cursor-pointer"
                     >
-                      <Plus className="w-[17px] h-[17px] stroke-[2]" />
+                      <Plus className="w-[16px] h-[16px] sm:w-[17px] sm:h-[17px] stroke-[2]" />
                     </button>
                   </div>
                 </div>

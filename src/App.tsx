@@ -441,6 +441,9 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen w-full relative text-[var(--ink-primary)] flex flex-col">
+        {/* CLEAN DOT-FREE ARCHITECTURAL AMBIENT LIGHT (lets transparent glass truly glow & refract!) */}
+        <div aria-hidden="true" className="ambient-backdrop" />
+
         {/* TOP PURE TRANSPARENT HEADER WITH 1-TAP LIGHT / DARK THEME SWITCH */}
         <KineticGlassHeader
           view={view}
@@ -866,28 +869,28 @@ export default function App() {
                         />
                       )}
                     </div>
-
-                    {/* Mobile Floating DOM-Locked Liquid Glass Feedback Lens Pill */}
-                    {!isFocus && (
-                      <div className="lg:hidden fixed bottom-5 right-5 z-30 flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setMobileFeedbackOpen(true)}
-                          className="tactile liquid-glass liquid-glass-pill px-4 py-2.5 rounded-full text-[13px] font-semibold text-[var(--ink-primary)] flex items-center gap-2 cursor-pointer"
-                        >
-                          <span className="relative z-10">피드백 렌즈</span>
-                          <span className="relative z-10 font-mono text-[12px] text-[var(--ink-muted)]">
-                            {activeNote.feedbacks.length}
-                          </span>
-                        </button>
-                      </div>
-                    )}
                   </motion.section>
                 )
               )}
             </AnimatePresence>
           )}
         </main>
+
+        {/* Mobile Floating Transparent Liquid Glass Feedback Lens Pill (true viewport-fixed!) */}
+        {!loading && !isArchive && !isFocus && activeNote && (
+          <div className="lg:hidden fixed bottom-5 right-5 z-30 flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setMobileFeedbackOpen(true)}
+              className="tactile liquid-glass liquid-glass-pill px-4 py-2.5 rounded-full text-[13px] font-semibold text-[var(--ink-primary)] flex items-center gap-2 cursor-pointer"
+            >
+              <span className="relative z-10">피드백 렌즈</span>
+              <span className="relative z-10 font-mono text-[12px] text-[var(--ink-muted)]">
+                {activeNote.feedbacks.length}
+              </span>
+            </button>
+          </div>
+        )}
 
         {/* ⌘K BEVELED CRYSTAL SEARCH OVERLAY */}
         <SearchOverlay
