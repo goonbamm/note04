@@ -191,11 +191,10 @@ export const FeedbackLensPanel: React.FC<FeedbackLensPanelProps> = ({
 
   return (
     <>
-      {/* Desktop Tall Beveled Liquid Glass Slab */}
+      {/* Desktop Tall Beveled DOM-Locked Liquid Glass Slab */}
       <aside
         ref={slabRef}
-        data-glass-lens="feedback-slab"
-        className="hidden lg:block gpu-glass-shell rounded-[26px] p-7"
+        className="hidden lg:block liquid-glass rounded-[26px] p-7 sticky top-8"
       >
         <LensBody
           feedbacks={feedbacks}

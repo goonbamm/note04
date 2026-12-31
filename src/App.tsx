@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Link2, Plus, Trash2 } from 'lucide-react';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import type { AppView, IdeaNote, NoteCategory } from './types';
-import { PureDotGlassStage, type ThemeMode } from './components/PureDotGlassStage';
+import type { ThemeMode } from './components/PureDotGlassStage';
 import { KineticGlassHeader } from './components/KineticGlassHeader';
 import { FeedbackLensPanel } from './components/FeedbackLensPanel';
 import { SearchOverlay } from './components/SearchOverlay';
@@ -436,20 +436,11 @@ export default function App() {
   const isFocus = view === 'focus';
   const isArchive = view === 'archive';
 
-  const motionKey = `${view}-${activeNote?.id || ''}-${activeNote?.sections.length || 0}-${filter}-${sortOrder}`;
   const easeOut: [number, number, number, number] = [0.23, 1, 0.32, 1];
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="min-h-screen w-full relative bg-[var(--page-bg)] text-[var(--ink-primary)] flex flex-col">
-        {/* PURE CLEAN LIGHT / DARK STUDIO STAGE + REAL-TIME iOS 26 IRIDESCENT LIQUID GLASS */}
-        <PureDotGlassStage
-          view={view}
-          theme={theme}
-          motionKey={motionKey}
-          impulseRef={impulseRef}
-        />
-
+      <div className="min-h-screen w-full relative text-[var(--ink-primary)] flex flex-col">
         {/* TOP PURE TRANSPARENT HEADER WITH 1-TAP LIGHT / DARK THEME SWITCH */}
         <KineticGlassHeader
           view={view}
@@ -480,7 +471,7 @@ export default function App() {
           }}
         />
 
-        {/* PURE TRANSPARENT EDITORIAL STAGE — CLEAN LIGHT / DARK LIQUID GLASS */}
+        {/* PURE TRANSPARENT EDITORIAL STAGE — DOM-LOCKED LIGHT / DARK LIQUID GLASS */}
         <main className="relative z-10 flex-1 w-full bg-transparent">
           {loading ? (
             <div className="max-w-[1200px] mx-auto px-6 sm:px-14 py-20 text-sm text-[var(--ink-muted)]">
@@ -549,65 +540,61 @@ export default function App() {
                         이 분류에 기록된 아이디어가 없습니다. 상단 입력창에서 바로 시작해 보세요.
                       </div>
                     ) : (
-                      filteredNotes.map((n, idx) => {
-                        const isCurrent = n.id === activeNote?.id;
-                        return (
-                          <motion.div
-                            key={n.id}
-                            layout
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{
-                              duration: 0.24,
-                              delay: Math.min(idx * 0.032, 0.16),
-                              ease: easeOut,
-                            }}
-                            data-glass-lens={isCurrent ? 'archive-row-active' : 'archive-row'}
-                            onClick={() => {
-                              setActiveNoteId(n.id);
-                              setView('editor');
-                              pulse(0.75);
-                            }}
-                            className="archive-row gpu-glass-shell rounded-[18px] group px-5 sm:px-6 py-5 flex items-center justify-between gap-4 cursor-pointer"
-                          >
-                            <div className="relative z-10 flex items-center gap-5 sm:gap-7 min-w-0">
-                              <span className="font-mono text-[14px] text-[var(--ink-muted)] shrink-0">
-                                {String(n.number).padStart(2, '0')}
-                              </span>
-                              <div className="text-[17px] sm:text-[18.5px] font-semibold text-[var(--ink-primary)] truncate korean-display">
-                                {n.title}
-                              </div>
+                      filteredNotes.map((n, idx) => (
+                        <motion.div
+                          key={n.id}
+                          layout
+                          initial={{ opacity: 0, y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{
+                            duration: 0.24,
+                            delay: Math.min(idx * 0.032, 0.16),
+                            ease: easeOut,
+                          }}
+                          onClick={() => {
+                            setActiveNoteId(n.id);
+                            setView('editor');
+                            pulse(0.75);
+                          }}
+                          className="archive-row liquid-glass rounded-[18px] group px-5 sm:px-6 py-5 flex items-center justify-between gap-4 cursor-pointer"
+                        >
+                          <div className="relative z-10 flex items-center gap-5 sm:gap-7 min-w-0">
+                            <span className="font-mono text-[14px] text-[var(--ink-muted)] shrink-0">
+                              {String(n.number).padStart(2, '0')}
+                            </span>
+                            <div className="text-[17px] sm:text-[18.5px] font-semibold text-[var(--ink-primary)] truncate korean-display">
+                              {n.title}
                             </div>
+                          </div>
 
-                            <div className="relative z-10 flex items-center gap-4 shrink-0 text-right">
-                              <div className="flex flex-col items-end">
-                                <div className="flex items-center gap-3 text-[13.5px] text-[var(--ink-secondary)]">
-                                  <span>[{n.category}]</span>
-                                  <span className="font-mono text-[var(--ink-muted)]">{n.date}</span>
-                                </div>
-                                {n.feedbacks.length > 0 && (
-                                  <span className="text-[11.5px] text-[var(--ink-muted)] mt-0.5">
-                                    피드백 {n.feedbacks.length}
-                                  </span>
-                                )}
+                          <div className="relative z-10 flex items-center gap-4 shrink-0 text-right">
+                            <div className="flex flex-col items-end">
+                              <div className="flex items-center gap-3 text-[13.5px] text-[var(--ink-secondary)]">
+                                <span>[{n.category}]</span>
+                                <span className="font-mono text-[var(--ink-muted)]">{n.date}</span>
                               </div>
-                              {notes.length > 1 && (
-                                <button
-                                  type="button"
-                                  aria-label="노트 삭제"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    deleteNote(n.id);
-                                  }}
-                                  className="tactile opacity-0 group-hover:opacity-55 hover:!opacity-100 p-1.5 text-[var(--ink-muted)] cursor-pointer"
-                                >
-                                  <Trash2 className="w-4 h-4" />
-                                </button>
+                              {n.feedbacks.length > 0 && (
+                                <span className="text-[11.5px] text-[var(--ink-muted)] mt-0.5">
+                                  피드백 {n.feedbacks.length}
+                                </span>
                               )}
                             </div>
-                          </motion.div>
-                        );
-                      })
+                            {notes.length > 1 && (
+                              <button
+                                type="button"
+                                aria-label="노트 삭제"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  deleteNote(n.id);
+                                }}
+                                className="tactile opacity-0 group-hover:opacity-55 hover:!opacity-100 p-1.5 text-[var(--ink-muted)] cursor-pointer"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            )}
+                          </div>
+                        </motion.div>
+                      ))
                     )}
                   </div>
                 </motion.section>
@@ -631,23 +618,8 @@ export default function App() {
                           : 'grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_336px] gap-8 lg:gap-12 items-start'
                       }
                     >
-                      {/* LEFT LIQUID GLASS EDITORIAL SLAB */}
-                      <article
-                        data-glass-lens="editor-slab"
-                        onPointerMove={(e) => {
-                          const r = e.currentTarget.getBoundingClientRect();
-                          if (!r.width) return;
-                          e.currentTarget.style.setProperty(
-                            '--gx',
-                            `${(((e.clientX - r.left) / r.width) * 100).toFixed(1)}%`
-                          );
-                          e.currentTarget.style.setProperty(
-                            '--gy',
-                            `${(((e.clientY - r.top) / r.height) * 100).toFixed(1)}%`
-                          );
-                        }}
-                        className="gpu-glass-shell rounded-[26px] p-6 sm:p-8 min-w-0"
-                      >
+                      {/* LEFT DOM-LOCKED LIQUID GLASS EDITORIAL SLAB (Zero Scroll Drift!) */}
+                      <article className="liquid-glass rounded-[26px] p-6 sm:p-8 min-w-0">
                         <div className="relative z-10">
                           {/* Title + Sliding Minimal Inline Category Tags */}
                           <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
@@ -895,14 +867,13 @@ export default function App() {
                       )}
                     </div>
 
-                    {/* Mobile Floating GPU Liquid Glass Feedback Lens Pill (Thumb-Zone) */}
+                    {/* Mobile Floating DOM-Locked Liquid Glass Feedback Lens Pill */}
                     {!isFocus && (
                       <div className="lg:hidden fixed bottom-5 right-5 z-30 flex items-center gap-2">
                         <button
                           type="button"
-                          data-glass-lens="mobile-pill"
                           onClick={() => setMobileFeedbackOpen(true)}
-                          className="tactile gpu-glass-shell px-4 py-2.5 rounded-full text-[13px] font-semibold text-[var(--ink-primary)] flex items-center gap-2 cursor-pointer"
+                          className="tactile liquid-glass liquid-glass-pill px-4 py-2.5 rounded-full text-[13px] font-semibold text-[var(--ink-primary)] flex items-center gap-2 cursor-pointer"
                         >
                           <span className="relative z-10">피드백 렌즈</span>
                           <span className="relative z-10 font-mono text-[12px] text-[var(--ink-muted)]">

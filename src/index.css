@@ -1,11 +1,27 @@
 @import "tailwindcss";
 
+@property --prism-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 132deg;
+}
+
+@keyframes prism-drift {
+  from {
+    --prism-angle: 132deg;
+  }
+  to {
+    --prism-angle: 492deg;
+  }
+}
+
 :root {
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
-  --page-bg: #f6f8fb;
+  --page-bg: #f5f7fb;
+  --page-bg-grad: linear-gradient(180deg, #f3f6fa 0%, #f9fafd 55%, #fcfdff 100%);
   --ink-primary: #0d0e11;
   --ink-secondary: #2c3039;
   --ink-muted: #6d7482;
@@ -18,11 +34,37 @@
   --check-border: rgba(13, 14, 17, 0.28);
   --check-bg: rgba(255, 255, 255, 0.65);
   --modal-backdrop: rgba(0, 0, 0, 0.18);
+
+  /* Light-Mode iOS 26 Iridescent Liquid Glass Tokens */
+  --glass-body: linear-gradient(
+    162deg,
+    rgba(255, 255, 255, 0.94) 0%,
+    rgba(252, 253, 255, 0.88) 54%,
+    rgba(248, 250, 255, 0.93) 100%
+  );
+  --glass-shadow:
+    inset 0 2px 1px rgba(255, 255, 255, 1),
+    inset 0 -2px 5px rgba(150, 170, 215, 0.15),
+    inset 2px 0 3px rgba(255, 255, 255, 0.78),
+    inset -2px 0 3px rgba(185, 175, 235, 0.14),
+    0 0 0 1px rgba(22, 32, 56, 0.075),
+    0 18px 46px rgba(15, 23, 42, 0.075),
+    0 4px 12px rgba(15, 23, 42, 0.045);
+  --glass-pill-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 1),
+    inset 0 -1.5px 3px rgba(150, 170, 215, 0.18),
+    0 0 0 1px rgba(22, 32, 56, 0.08),
+    0 12px 32px rgba(15, 23, 42, 0.08),
+    0 3px 8px rgba(15, 23, 42, 0.045);
+  --prism-halo-opacity: 0.62;
+  --prism-rim-opacity: 0.82;
+  --prism-halo-blend: normal;
+
   --slab-bg: linear-gradient(
     158deg,
-    rgba(255, 255, 255, 0.9) 0%,
-    rgba(246, 249, 254, 0.82) 50%,
-    rgba(240, 244, 250, 0.88) 100%
+    rgba(255, 255, 255, 0.92) 0%,
+    rgba(246, 249, 254, 0.84) 50%,
+    rgba(240, 244, 250, 0.9) 100%
   );
   --slab-border: rgba(255, 255, 255, 0.96);
   --slab-inner-border: rgba(255, 255, 255, 0.82);
@@ -38,11 +80,11 @@
     inset 0 1px 0 rgba(255, 255, 255, 1),
     0 0 0 0.75px rgba(15, 23, 42, 0.09),
     0 4px 12px rgba(15, 23, 42, 0.07);
-  --sheen-color: rgba(255, 255, 255, 0.32);
 }
 
 html[data-theme="dark"] {
   --page-bg: #07070a;
+  --page-bg-grad: linear-gradient(180deg, #060609 0%, #090a0e 55%, #0b0c11 100%);
   --ink-primary: #ffffff;
   --ink-secondary: rgba(255, 255, 255, 0.84);
   --ink-muted: rgba(255, 255, 255, 0.54);
@@ -55,6 +97,30 @@ html[data-theme="dark"] {
   --check-border: rgba(255, 255, 255, 0.38);
   --check-bg: rgba(255, 255, 255, 0.06);
   --modal-backdrop: rgba(0, 0, 0, 0.56);
+
+  /* Dark-Mode iOS 26 / Vision Pro Obsidian Iridescent Liquid Glass Tokens */
+  --glass-body: linear-gradient(
+    162deg,
+    rgba(30, 33, 45, 0.84) 0%,
+    rgba(16, 18, 26, 0.8) 54%,
+    rgba(12, 14, 21, 0.86) 100%
+  );
+  --glass-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.34),
+    inset 0 -1.5px 4px rgba(255, 255, 255, 0.12),
+    inset 1.5px 0 3px rgba(255, 255, 255, 0.2),
+    0 0 0 1px rgba(255, 255, 255, 0.13),
+    0 22px 54px rgba(0, 0, 0, 0.62),
+    0 4px 14px rgba(0, 0, 0, 0.42);
+  --glass-pill-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.38),
+    inset 0 -1.5px 3px rgba(255, 255, 255, 0.14),
+    0 0 0 1px rgba(255, 255, 255, 0.15),
+    0 14px 36px rgba(0, 0, 0, 0.55);
+  --prism-halo-opacity: 0.42;
+  --prism-rim-opacity: 0.68;
+  --prism-halo-blend: screen;
+
   --slab-bg: linear-gradient(
     158deg,
     rgba(26, 28, 36, 0.88) 0%,
@@ -71,7 +137,6 @@ html[data-theme="dark"] {
   --pill-bg-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.24) 0%, rgba(255, 255, 255, 0.11) 100%);
   --pill-border: rgba(255, 255, 255, 0.28);
   --pill-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36);
-  --sheen-color: rgba(255, 255, 255, 0.09);
 }
 
 * {
@@ -81,19 +146,24 @@ html[data-theme="dark"] {
   -webkit-tap-highlight-color: transparent;
 }
 
-html,
+html {
+  min-height: 100%;
+  background: var(--page-bg);
+}
+
 body {
   margin: 0;
   padding: 0;
   padding-top: env(safe-area-inset-top);
   padding-bottom: env(safe-area-inset-bottom);
   min-height: 100%;
-  background: var(--page-bg);
+  background: var(--page-bg-grad);
+  background-color: var(--page-bg);
   color: var(--ink-primary);
   overflow-x: hidden;
   font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
   scrollbar-width: none;
-  transition: background-color 340ms var(--ease-out), color 280ms var(--ease-out);
+  transition: background-color 320ms var(--ease-out), color 280ms var(--ease-out);
 }
 
 html::-webkit-scrollbar,
@@ -147,28 +217,96 @@ textarea::placeholder {
   transform: scale(0.985);
 }
 
-/* Transparent DOM container whose real-time iOS 26 Liquid Glass is rendered by PureDotGlassStage WebGL2 */
-.gpu-glass-shell {
+/* ============================================================================
+ * DOM-LOCKED iOS 26 IRIDESCENT LIQUID GLASS (Zero Scroll Drift on iOS Safari!)
+ * Every glass card/pill owns its own optical bevel, prism halo, and shadow
+ * directly on its native GPU layer — text can NEVER drift out during scrolling.
+ * ============================================================================ */
+.liquid-glass {
   position: relative;
-  background: transparent;
-  border: none;
+  isolation: isolate;
   overflow: hidden;
+  background: var(--glass-body);
+  box-shadow: var(--glass-shadow);
+  transition: background 320ms var(--ease-out), box-shadow 320ms var(--ease-out), transform 180ms var(--ease-out);
 }
 
-.gpu-glass-shell::after {
+/* Soft feathered thin-film iridescent rainbow prism bevel hugging all 4 edges & squircle corners */
+.liquid-glass::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  padding: 15px;
+  background: conic-gradient(
+    from var(--prism-angle),
+    #6ce0ff 0deg,
+    #9ef5d4 68deg,
+    #ffe399 138deg,
+    #ff9ad6 212deg,
+    #b394ff 288deg,
+    #6ce0ff 360deg
+  );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  filter: blur(10px);
+  opacity: var(--prism-halo-opacity);
+  mix-blend-mode: var(--prism-halo-blend);
+  pointer-events: none;
+  z-index: 1;
+  animation: prism-drift 20s linear infinite;
+}
+
+/* Razor-crisp 2px wet specular cut-crystal rainbow rim */
+.liquid-glass::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: radial-gradient(
-    280px circle at var(--gx, 72%) var(--gy, 14%),
-    var(--sheen-color),
-    transparent 62%
+  padding: 1.75px;
+  background: conic-gradient(
+    from calc(var(--prism-angle) + 22deg),
+    rgba(255, 255, 255, 0.96) 0deg,
+    rgba(104, 222, 255, 0.92) 56deg,
+    rgba(156, 244, 210, 0.85) 118deg,
+    rgba(255, 226, 150, 0.88) 178deg,
+    rgba(255, 152, 214, 0.92) 244deg,
+    rgba(176, 146, 255, 0.92) 304deg,
+    rgba(255, 255, 255, 0.96) 360deg
   );
+  -webkit-mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#fff 0 0) content-box,
+    linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  opacity: var(--prism-rim-opacity);
   pointer-events: none;
+  z-index: 2;
+  animation: prism-drift 20s linear infinite;
 }
 
-/* Crystal Glass Slab (ONLY for Mobile Bottom Sheet & ⌘K Search Overlay) */
+/* Compact Floating Liquid Glass Pill / Orb (Header pill, Mobile Feedback trigger, Theme orb) */
+.liquid-glass-pill {
+  box-shadow: var(--glass-pill-shadow);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+}
+
+.liquid-glass-pill::before {
+  padding: 9px;
+  filter: blur(7px);
+}
+
+/* Crystal Glass Slab (Mobile Bottom Sheet & ⌘K Search Overlay) */
 .crystal-slab {
   position: relative;
   background: var(--slab-bg);

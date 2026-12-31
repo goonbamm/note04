@@ -86,12 +86,11 @@ export const KineticGlassHeader: React.FC<KineticGlassHeaderProps> = ({
               className="w-full flex items-center justify-center"
             >
               <div
-                data-glass-lens="header-pill"
-                className="h-[42px] px-5 rounded-full flex items-center gap-3 text-[13px] text-[var(--ink-primary)]"
+                className="liquid-glass liquid-glass-pill h-[42px] px-5 rounded-full flex items-center gap-3 text-[13px] text-[var(--ink-primary)]"
               >
-                <span className="font-mono text-[var(--ink-muted)]">{activeNum}</span>
-                <span className="text-[var(--ink-subtle)]">·</span>
-                <span className="font-medium truncate max-w-[150px] sm:max-w-[300px]">
+                <span className="relative z-10 font-mono text-[var(--ink-muted)]">{activeNum}</span>
+                <span className="relative z-10 text-[var(--ink-subtle)]">·</span>
+                <span className="relative z-10 font-medium truncate max-w-[150px] sm:max-w-[300px]">
                   {activeNote?.title}
                 </span>
                 <button
@@ -99,14 +98,14 @@ export const KineticGlassHeader: React.FC<KineticGlassHeaderProps> = ({
                   onClick={onToggleTheme}
                   title={themeLabel}
                   aria-label={themeLabel}
-                  className="tactile w-7 h-7 rounded-full flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--hover-wash)] cursor-pointer"
+                  className="relative z-10 tactile w-7 h-7 rounded-full flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink-primary)] hover:bg-[var(--hover-wash)] cursor-pointer"
                 >
                   <AnimatedThemeIcon isDark={isDark} className="w-3.5 h-3.5 stroke-[2]" />
                 </button>
                 <button
                   type="button"
                   onClick={onExitFocus}
-                  className="tactile pl-2.5 border-l border-[var(--hairline)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] flex items-center gap-1 text-xs cursor-pointer"
+                  className="relative z-10 tactile pl-2.5 border-l border-[var(--hairline)] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] flex items-center gap-1 text-xs cursor-pointer"
                 >
                   <Minimize2 className="w-3.5 h-3.5" />
                   <span>집중 종료</span>
@@ -140,11 +139,10 @@ export const KineticGlassHeader: React.FC<KineticGlassHeaderProps> = ({
 
                 <button
                   type="button"
-                  data-glass-lens="mobile-pill"
                   onClick={onToggleTheme}
                   title={themeLabel}
                   aria-label={themeLabel}
-                  className="sm:hidden tactile gpu-glass-shell w-10 h-10 rounded-full flex items-center justify-center text-[var(--ink-primary)] cursor-pointer shrink-0"
+                  className="sm:hidden tactile liquid-glass liquid-glass-pill w-10 h-10 rounded-full flex items-center justify-center text-[var(--ink-primary)] cursor-pointer shrink-0"
                 >
                   <AnimatedThemeIcon isDark={isDark} />
                 </button>
@@ -152,10 +150,9 @@ export const KineticGlassHeader: React.FC<KineticGlassHeaderProps> = ({
 
               <div className="w-full max-w-[660px] flex items-center gap-2.5">
                 <div
-                  data-glass-lens="header-pill"
-                  className="flex-1 h-[54px] sm:h-[58px] rounded-full flex items-center pl-6 pr-2.5"
+                  className="liquid-glass liquid-glass-pill flex-1 h-[54px] sm:h-[58px] rounded-full flex items-center pl-6 pr-2.5"
                 >
-                  <form onSubmit={onQuickSubmit} className="w-full flex items-center gap-2.5">
+                  <form onSubmit={onQuickSubmit} className="relative z-10 w-full flex items-center gap-2.5">
                     <input
                       value={quickTitle}
                       onChange={(e) => onQuickTitleChange(e.target.value)}
@@ -220,11 +217,10 @@ export const KineticGlassHeader: React.FC<KineticGlassHeaderProps> = ({
                 {/* Mobile top-right circular Light/Dark Liquid Glass orb */}
                 <button
                   type="button"
-                  data-glass-lens="mobile-pill"
                   onClick={onToggleTheme}
                   title={themeLabel}
                   aria-label={themeLabel}
-                  className="sm:hidden tactile gpu-glass-shell w-10 h-10 rounded-full flex items-center justify-center text-[var(--ink-primary)] cursor-pointer shrink-0"
+                  className="sm:hidden tactile liquid-glass liquid-glass-pill w-10 h-10 rounded-full flex items-center justify-center text-[var(--ink-primary)] cursor-pointer shrink-0"
                 >
                   <AnimatedThemeIcon isDark={isDark} />
                 </button>
@@ -232,22 +228,21 @@ export const KineticGlassHeader: React.FC<KineticGlassHeaderProps> = ({
 
               <div className="sm:absolute sm:left-1/2 sm:-translate-x-1/2 sm:top-0 max-w-full">
                 <div
-                  data-glass-lens="header-pill"
-                  className="h-[48px] sm:h-[56px] px-3 sm:px-5 rounded-full inline-flex items-center gap-1 sm:gap-1.5 max-w-full overflow-x-auto no-scrollbar"
+                  className="liquid-glass liquid-glass-pill h-[48px] sm:h-[56px] px-3 sm:px-5 rounded-full inline-flex items-center gap-1 sm:gap-1.5 max-w-full overflow-x-auto no-scrollbar"
                 >
                   {recentThree.map((n, idx) => {
                     const isCurrent = n.id === activeNote?.id;
                     return (
                       <React.Fragment key={n.id}>
                         {idx > 0 && (
-                          <span className="text-[var(--ink-subtle)] text-xs select-none opacity-60">
+                          <span className="relative z-10 text-[var(--ink-subtle)] text-xs select-none opacity-60">
                             ·
                           </span>
                         )}
                         <button
                           type="button"
                           onClick={() => onSelectNote(n.id)}
-                          className={`tactile relative px-2.5 sm:px-3 py-1.5 rounded-full text-[13px] sm:text-[14px] whitespace-nowrap cursor-pointer ${
+                          className={`relative z-10 tactile px-2.5 sm:px-3 py-1.5 rounded-full text-[13px] sm:text-[14px] whitespace-nowrap cursor-pointer ${
                             isCurrent
                               ? 'text-[var(--ink-primary)] font-semibold'
                               : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)] font-normal'
@@ -268,7 +263,7 @@ export const KineticGlassHeader: React.FC<KineticGlassHeaderProps> = ({
                     );
                   })}
 
-                  <div className="flex items-center gap-1 pl-1.5 sm:pl-2.5 ml-0.5">
+                  <div className="relative z-10 flex items-center gap-1 pl-1.5 sm:pl-2.5 ml-0.5">
                     <button
                       type="button"
                       onClick={onOpenSearch}
@@ -295,11 +290,10 @@ export const KineticGlassHeader: React.FC<KineticGlassHeaderProps> = ({
               <div className="hidden sm:flex w-[92px] justify-end pt-1 shrink-0">
                 <button
                   type="button"
-                  data-glass-lens="mobile-pill"
                   onClick={onToggleTheme}
                   title={themeLabel}
                   aria-label={themeLabel}
-                  className="tactile gpu-glass-shell w-11 h-11 rounded-full flex items-center justify-center text-[var(--ink-primary)] cursor-pointer"
+                  className="tactile liquid-glass liquid-glass-pill w-11 h-11 rounded-full flex items-center justify-center text-[var(--ink-primary)] cursor-pointer"
                 >
                   <AnimatedThemeIcon isDark={isDark} />
                 </button>
