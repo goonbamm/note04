@@ -2,13 +2,24 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Link2, Plus, Trash2 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { AppView, IdeaNote, NoteCategory } from './types';
-import { PureDotGlassStage } from './components/PureDotGlassStage';
+import { PureDotGlassStage, type ThemeMode } from './components/PureDotGlassStage';
 import { KineticGlassHeader } from './components/KineticGlassHeader';
 import { FeedbackLensPanel } from './components/FeedbackLensPanel';
 import { SearchOverlay } from './components/SearchOverlay';
 
 const CATEGORIES: NoteCategory[] = ['기획', '방향성', '피드백', '메모'];
 const STORAGE_KEY = 'note04_concept4_v3';
+const THEME_STORAGE_KEY = 'note04_theme_mode_v1';
+
+function readInitialTheme(): ThemeMode {
+  try {
+    const saved = localStorage.getItem(THEME_STORAGE_KEY);
+    if (saved === 'dark' || saved === 'light') return saved;
+  } catch {
+    // ignore storage errors
+  }
+  return 'light';
+}
 
 const SEED_NOTES: IdeaNote[] = [
   {
@@ -154,6 +165,7 @@ export default function App() {
   const useApiRef = useRef(false);
 
   const [view, setView] = useState<AppView>('editor');
+  const [theme, setTheme] = useState<ThemeMode>(readInitialTheme);
   const [filter, setFilter] = useState<'전체' | NoteCategory>('전체');
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
   const [quickTitle, setQuickTitle] = useState('');
@@ -169,6 +181,24 @@ export default function App() {
   const pulse = useCallback((amount = 0.65) => {
     impulseRef.current = Math.min(2.2, impulseRef.current + amount);
   }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, theme);
+    } catch {
+      // ignore storage errors
+    }
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    if (meta) {
+      meta.content = theme === 'dark' ? '#07070a' : '#F2F4F8';
+    }
+  }, [theme]);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
+    pulse(0.9);
+  }, [pulse]);
 
   useEffect(() => {
     let mounted = true;
@@ -407,13 +437,14 @@ export default function App() {
   const isArchive = view === 'archive';
 
   return (
-    <div className="min-h-screen w-full relative bg-[#F6F8FB] text-[#0d0e11] flex flex-col">
-      {/* UNIFIED FULL-VIEWPORT OPTICAL WHITE + 3D INK DOT-WAVE + LIGHT-MODE iOS 26 LIQUID GLASS */}
-      <PureDotGlassStage view={view} impulseRef={impulseRef} />
+    <div className="min-h-screen w-full relative bg-[var(--page-bg)] text-[var(--ink-primary)] flex flex-col">
+      {/* PURE CLEAN LIGHT / DARK STUDIO STAGE + REAL-TIME iOS 26 IRIDESCENT LIQUID GLASS */}
+      <PureDotGlassStage view={view} theme={theme} impulseRef={impulseRef} />
 
-      {/* TOP PURE TRANSPARENT HEADER OVER THE UNIFIED WHITE 3D DOT-WAVE */}
+      {/* TOP PURE TRANSPARENT HEADER WITH 1-TAP LIGHT / DARK THEME SWITCH */}
       <KineticGlassHeader
         view={view}
+        theme={theme}
         notes={notes}
         activeNote={activeNote}
         quickTitle={quickTitle}
@@ -431,6 +462,7 @@ export default function App() {
           setView(isArchive ? 'editor' : 'archive');
           pulse(0.75);
         }}
+        onToggleTheme={toggleTheme}
         onOpenSearch={() => setSearchOpen(true)}
         onCreateNote={() => createNote()}
         onExitFocus={() => {
@@ -439,10 +471,10 @@ export default function App() {
         }}
       />
 
-      {/* PURE TRANSPARENT EDITORIAL STAGE — CRYSTAL LIQUID GLASS ON BRIGHT WHITE STUDIO CANVAS */}
+      {/* PURE TRANSPARENT EDITORIAL STAGE — CLEAN LIGHT / DARK LIQUID GLASS */}
       <main className="relative z-10 flex-1 w-full bg-transparent">
         {loading ? (
-          <div className="max-w-[1200px] mx-auto px-6 sm:px-14 py-20 text-sm text-[#7c8391]">
+          <div className="max-w-[1200px] mx-auto px-6 sm:px-14 py-20 text-sm text-[var(--ink-muted)]">
             불러오는 중...
           </div>
         ) : isArchive ? (
@@ -452,10 +484,10 @@ export default function App() {
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.24 }}
-            className="max-w-[1200px] mx-auto px-6 sm:px-14 pt-4 sm:pt-6 pb-20"
+            className="max-w-[1200px] mx-auto px-6 sm:px-14 pt-2 sm:pt-4 pb-20"
           >
             {/* Editorial Filter Tabs + Sort */}
-            <div className="flex items-center justify-between gap-4 border-b border-black/10 glass-ink">
+            <div className="flex items-center justify-between gap-4 border-b border-[var(--hairline)]">
               <div className="flex items-center gap-6 sm:gap-8 overflow-x-auto no-scrollbar">
                 {(['전체', ...CATEGORIES] as const).map((cat) => {
                   const active = filter === cat;
@@ -469,15 +501,15 @@ export default function App() {
                       }}
                       className={`pb-3.5 text-[15px] whitespace-nowrap transition relative cursor-pointer ${
                         active
-                          ? 'text-[#0d0e11] font-bold'
-                          : 'text-[#666d7a] hover:text-[#0d0e11] font-normal'
+                          ? 'text-[var(--ink-primary)] font-bold'
+                          : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)] font-normal'
                       }`}
                     >
                       {cat}
                       {active && (
                         <motion.span
                           layoutId="archiveTabUnderline"
-                          className="absolute left-0 right-0 bottom-0 h-[2px] bg-[#0d0e11]"
+                          className="absolute left-0 right-0 bottom-0 h-[2px] bg-[var(--ink-primary)]"
                         />
                       )}
                     </button>
@@ -488,16 +520,16 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setSortOrder((s) => (s === 'newest' ? 'oldest' : 'newest'))}
-                className="pb-3.5 text-[13.5px] text-[#666d7a] hover:text-[#0d0e11] whitespace-nowrap transition cursor-pointer"
+                className="pb-3.5 text-[13.5px] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] whitespace-nowrap transition cursor-pointer"
               >
                 {sortOrder === 'newest' ? '최신순 ⌄' : '오래된순 ⌃'}
               </button>
             </div>
 
-            {/* Swiss Typographic Portfolio Index — Floating Clear Crystal Rows */}
+            {/* Swiss Typographic Portfolio Index — Floating Liquid Glass Rows */}
             <div className="mt-6 space-y-3">
               {filteredNotes.length === 0 ? (
-                <div className="py-16 text-center text-[14.5px] text-[#7c8391] glass-ink">
+                <div className="py-16 text-center text-[14.5px] text-[var(--ink-muted)]">
                   이 분류에 기록된 아이디어가 없습니다. 상단 입력창에서 바로 시작해 보세요.
                 </div>
               ) : (
@@ -514,23 +546,23 @@ export default function App() {
                       }}
                       className="archive-row gpu-glass-shell rounded-[18px] group px-5 sm:px-6 py-5 flex items-center justify-between gap-4 cursor-pointer"
                     >
-                      <div className="relative z-10 glass-ink flex items-center gap-5 sm:gap-7 min-w-0">
-                        <span className="font-mono text-[14px] text-[#7c8391] shrink-0">
+                      <div className="relative z-10 flex items-center gap-5 sm:gap-7 min-w-0">
+                        <span className="font-mono text-[14px] text-[var(--ink-muted)] shrink-0">
                           {String(n.number).padStart(2, '0')}
                         </span>
-                        <div className="text-[17px] sm:text-[18.5px] font-semibold text-[#0d0e11] truncate korean-display">
+                        <div className="text-[17px] sm:text-[18.5px] font-semibold text-[var(--ink-primary)] truncate korean-display">
                           {n.title}
                         </div>
                       </div>
 
-                      <div className="relative z-10 glass-ink flex items-center gap-4 shrink-0 text-right">
+                      <div className="relative z-10 flex items-center gap-4 shrink-0 text-right">
                         <div className="flex flex-col items-end">
-                          <div className="flex items-center gap-3 text-[13.5px] text-[#4c525f]">
+                          <div className="flex items-center gap-3 text-[13.5px] text-[var(--ink-secondary)]">
                             <span>[{n.category}]</span>
-                            <span className="font-mono text-[#6a707d]">{n.date}</span>
+                            <span className="font-mono text-[var(--ink-muted)]">{n.date}</span>
                           </div>
                           {n.feedbacks.length > 0 && (
-                            <span className="text-[11.5px] text-[#808795] mt-0.5">
+                            <span className="text-[11.5px] text-[var(--ink-muted)] mt-0.5">
                               피드백 {n.feedbacks.length}
                             </span>
                           )}
@@ -543,7 +575,7 @@ export default function App() {
                               e.stopPropagation();
                               deleteNote(n.id);
                             }}
-                            className="opacity-0 group-hover:opacity-55 hover:!opacity-100 p-1.5 text-[#4e5461] transition cursor-pointer"
+                            className="opacity-0 group-hover:opacity-55 hover:!opacity-100 p-1.5 text-[var(--ink-muted)] transition cursor-pointer"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -563,7 +595,7 @@ export default function App() {
               initial={{ opacity: 0, y: 5 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.22 }}
-              className={`max-w-[1200px] mx-auto px-6 sm:px-14 pt-2 sm:pt-4 pb-24 sm:pb-12 ${
+              className={`max-w-[1200px] mx-auto px-6 sm:px-14 pt-1 sm:pt-2 pb-24 sm:pb-12 ${
                 isFocus ? 'max-w-[780px]' : ''
               }`}
             >
@@ -574,7 +606,7 @@ export default function App() {
                     : 'grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_336px] gap-8 lg:gap-12 items-start'
                 }
               >
-                {/* LEFT CRYSTAL LIQUID GLASS EDITORIAL SLAB */}
+                {/* LEFT LIQUID GLASS EDITORIAL SLAB */}
                 <article
                   data-glass-lens="editor-slab"
                   onPointerMove={(e) => {
@@ -591,7 +623,7 @@ export default function App() {
                   }}
                   className="gpu-glass-shell rounded-[26px] p-6 sm:p-8 min-w-0"
                 >
-                  <div className="relative z-10 glass-ink">
+                  <div className="relative z-10">
                     {/* Title + Minimal Inline Category Tags */}
                     <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
                       <input
@@ -600,7 +632,7 @@ export default function App() {
                           updateActiveNote((n) => ({ ...n, title: e.target.value }))
                         }
                         placeholder="아이디어 제목을 입력하세요"
-                        className="korean-display flex-1 min-w-0 text-[21px] sm:text-[32px] font-bold text-[#0d0e11] placeholder-[#adb3bf] bg-transparent focus:outline-none"
+                        className="korean-display flex-1 min-w-0 text-[21px] sm:text-[32px] font-bold text-[var(--ink-primary)] bg-transparent focus:outline-none"
                       />
                       <div className="flex items-center gap-1.5 shrink-0">
                         {CATEGORIES.map((cat) => {
@@ -618,8 +650,8 @@ export default function App() {
                               }
                               className={`text-[12px] px-2.5 py-1 rounded-[7px] transition cursor-pointer ${
                                 selected
-                                  ? 'bg-black/[0.075] text-[#0d0e11] font-semibold'
-                                  : 'text-[#7c8391] hover:text-[#0d0e11]'
+                                  ? 'bg-[var(--chip-active-bg)] text-[var(--ink-primary)] font-semibold'
+                                  : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)]'
                               }`}
                             >
                               {cat}
@@ -630,7 +662,7 @@ export default function App() {
                     </div>
 
                     {/* Razor-Thin Editorial Hairline */}
-                    <div className="mt-5 mb-8 h-[1px] w-full bg-black/[0.09]" />
+                    <div className="mt-5 mb-8 h-[1px] w-full bg-[var(--hairline)]" />
 
                     {/* Numbered Thought Blocks (01 / Heading + Open Borderless Prose) */}
                     <div className="space-y-8">
@@ -640,10 +672,10 @@ export default function App() {
                         return (
                           <div key={sec.id} className="group relative">
                             <div className="flex flex-wrap items-center gap-x-2 gap-y-2 mb-2.5">
-                              <span className="font-mono text-[19px] sm:text-[21px] font-bold text-[#0d0e11] tracking-tight">
+                              <span className="font-mono text-[19px] sm:text-[21px] font-bold text-[var(--ink-primary)] tracking-tight">
                                 {String(idx + 1).padStart(2, '0')}
                               </span>
-                              <span className="text-[19px] sm:text-[21px] font-light text-black/25 select-none">
+                              <span className="text-[19px] sm:text-[21px] font-light text-[var(--ink-subtle)] select-none">
                                 /
                               </span>
                               <input
@@ -658,7 +690,7 @@ export default function App() {
                                   }))
                                 }
                                 placeholder="생각의 핵심 소제목"
-                                className="flex-1 min-w-[180px] text-[19px] sm:text-[21px] font-bold tracking-[-0.025em] text-[#0d0e11] placeholder-[#aeb4c0] bg-transparent focus:outline-none"
+                                className="flex-1 min-w-[180px] text-[19px] sm:text-[21px] font-bold tracking-[-0.025em] text-[var(--ink-primary)] bg-transparent focus:outline-none"
                               />
 
                               {/* Selection Floating Crystal Micro-Toolbar */}
@@ -668,7 +700,7 @@ export default function App() {
                                     initial={{ opacity: 0, y: 4, scale: 0.96 }}
                                     animate={{ opacity: 1, y: 0, scale: 1 }}
                                     exit={{ opacity: 0, y: 4, scale: 0.96 }}
-                                    className="crystal-pill rounded-full px-2.5 py-1 flex items-center gap-1 text-[12.5px] text-[#0d0e11]"
+                                    className="crystal-pill rounded-full px-2.5 py-1 flex items-center gap-1 text-[12.5px] text-[var(--ink-primary)]"
                                   >
                                     <button
                                       type="button"
@@ -676,7 +708,7 @@ export default function App() {
                                         e.preventDefault();
                                         handleSendQuoteToFeedback();
                                       }}
-                                      className="px-2 py-0.5 rounded-full hover:bg-black/[0.05] font-medium flex items-center gap-1.5 cursor-pointer"
+                                      className="px-2 py-0.5 rounded-full hover:bg-[var(--hover-wash)] font-medium flex items-center gap-1.5 cursor-pointer"
                                     >
                                       <Link2 className="w-3.5 h-3.5" />
                                       <span>피드백 연결</span>
@@ -695,7 +727,7 @@ export default function App() {
                                       sections: n.sections.filter((s) => s.id !== sec.id),
                                     }))
                                   }
-                                  className="opacity-0 group-hover:opacity-45 hover:!opacity-100 p-1 text-[#505663] transition cursor-pointer"
+                                  className="opacity-0 group-hover:opacity-45 hover:!opacity-100 p-1 text-[var(--ink-muted)] transition cursor-pointer"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                 </button>
@@ -717,7 +749,7 @@ export default function App() {
                                 }));
                               }}
                               placeholder="여기에 생각의 흐름을 적어보세요..."
-                              className="paper-textarea korean-body text-[15.5px] text-[#282c35] placeholder-[#9da4b2] pl-[42px] sm:pl-[48px]"
+                              className="paper-textarea korean-body text-[15.5px] text-[var(--ink-secondary)] pl-[42px] sm:pl-[48px]"
                             />
                           </div>
                         );
@@ -736,7 +768,7 @@ export default function App() {
                               ],
                             }))
                           }
-                          className="text-[13px] text-[#6d7482] hover:text-[#0d0e11] inline-flex items-center gap-1 transition cursor-pointer"
+                          className="text-[13px] text-[var(--ink-muted)] hover:text-[var(--ink-primary)] inline-flex items-center gap-1 transition cursor-pointer"
                         >
                           <Plus className="w-3.5 h-3.5" />
                           <span>섹션 추가</span>
@@ -745,7 +777,7 @@ export default function App() {
                     </div>
 
                     {/* Whisper-Quiet Editorial Footer */}
-                    <div className="mt-8 sm:mt-12 pt-3 pr-32 lg:pr-0 flex flex-wrap items-center justify-between gap-4 text-[13px] text-[#6d7482]">
+                    <div className="mt-8 sm:mt-12 pt-3 pr-32 lg:pr-0 flex flex-wrap items-center justify-between gap-4 text-[13px] text-[var(--ink-muted)]">
                       <div className="flex flex-wrap items-center gap-2">
                         <span>{saveState === 'saving' ? '저장 중...' : '저장됨'}</span>
                         <span>·</span>
@@ -757,7 +789,7 @@ export default function App() {
                             setView(isFocus ? 'editor' : 'focus');
                             pulse(0.8);
                           }}
-                          className="hover:text-[#0d0e11] transition cursor-pointer"
+                          className="hover:text-[var(--ink-primary)] transition cursor-pointer"
                         >
                           {isFocus ? '기본 보기' : '집중 모드'}
                         </button>
@@ -768,7 +800,7 @@ export default function App() {
                             setView('archive');
                             pulse(0.7);
                           }}
-                          className="hover:text-[#0d0e11] transition cursor-pointer"
+                          className="hover:text-[var(--ink-primary)] transition cursor-pointer"
                         >
                           아카이브
                         </button>
@@ -776,7 +808,7 @@ export default function App() {
                         <button
                           type="button"
                           onClick={handleCopyMarkdown}
-                          className="hover:text-[#0d0e11] transition inline-flex items-center gap-1 cursor-pointer"
+                          className="hover:text-[var(--ink-primary)] transition inline-flex items-center gap-1 cursor-pointer"
                         >
                           {copiedToast && <Check className="w-3.5 h-3.5" />}
                           <span>{copiedToast ? '마크다운 복사됨' : '마크다운 복사'}</span>
@@ -786,7 +818,7 @@ export default function App() {
                   </div>
                 </article>
 
-                {/* RIGHT FLOATING BEVELED CLEAR LIQUID GLASS FEEDBACK LENS */}
+                {/* RIGHT FLOATING BEVELED LIQUID GLASS FEEDBACK LENS */}
                 {!isFocus && (
                   <FeedbackLensPanel
                     feedbacks={activeNote.feedbacks}
@@ -823,10 +855,10 @@ export default function App() {
                     type="button"
                     data-glass-lens="mobile-pill"
                     onClick={() => setMobileFeedbackOpen(true)}
-                    className="gpu-glass-shell px-4 py-2.5 rounded-full text-[13px] font-semibold text-[#0d0e11] glass-ink flex items-center gap-2 cursor-pointer"
+                    className="gpu-glass-shell px-4 py-2.5 rounded-full text-[13px] font-semibold text-[var(--ink-primary)] flex items-center gap-2 cursor-pointer"
                   >
                     <span className="relative z-10">피드백 렌즈</span>
-                    <span className="relative z-10 font-mono text-[12px] text-[#5e6472]">
+                    <span className="relative z-10 font-mono text-[12px] text-[var(--ink-muted)]">
                       {activeNote.feedbacks.length}
                     </span>
                   </button>

@@ -30,15 +30,17 @@ const LensBody: React.FC<{
   };
 
   return (
-    <div className="relative z-10 glass-ink flex flex-col h-full min-h-[360px] sm:min-h-[412px]">
+    <div className="relative z-10 flex flex-col h-full min-h-[360px] sm:min-h-[412px]">
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-[18px] font-bold tracking-[-0.025em] text-[#0d0e11]">피드백 렌즈</h2>
+        <h2 className="text-[18px] font-bold tracking-[-0.025em] text-[var(--ink-primary)]">
+          피드백 렌즈
+        </h2>
         {onClose && (
           <button
             type="button"
             onClick={onClose}
             aria-label="닫기"
-            className="crystal-pill w-8 h-8 rounded-full flex items-center justify-center text-[#4b515e] hover:text-[#0d0e11] cursor-pointer"
+            className="crystal-pill w-8 h-8 rounded-full flex items-center justify-center text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -46,7 +48,7 @@ const LensBody: React.FC<{
       </div>
 
       {feedbacks.length === 0 ? (
-        <div className="flex-1 flex items-center justify-center text-center text-[13.5px] leading-relaxed text-[#7c8391] px-3 break-keep">
+        <div className="flex-1 flex items-center justify-center text-center text-[13.5px] leading-relaxed text-[var(--ink-muted)] px-3 break-keep">
           본문 문장을 드래그해 연결하거나
           <br />
           아래에 자기 피드백을 적어보세요.
@@ -69,8 +71,8 @@ const LensBody: React.FC<{
                   aria-label={fb.done ? '미완료로 변경' : '완료 표시'}
                   className={`mt-[2px] w-[18px] h-[18px] rounded-full flex items-center justify-center shrink-0 transition cursor-pointer ${
                     fb.done
-                      ? 'bg-[#0d0e11] text-white border border-transparent'
-                      : 'border border-black/28 bg-white/60 hover:border-[#0d0e11]'
+                      ? 'bg-[var(--btn-solid-bg)] text-[var(--btn-solid-ink)] border border-transparent'
+                      : 'border border-[var(--check-border)] bg-[var(--check-bg)] hover:border-[var(--ink-primary)]'
                   }`}
                 >
                   {fb.done && <Check className="w-3 h-3 stroke-[3]" />}
@@ -78,13 +80,15 @@ const LensBody: React.FC<{
 
                 <div className="flex-1 min-w-0 cursor-pointer" onClick={() => onToggle(fb.id)}>
                   {fb.quote && (
-                    <div className="text-[11.5px] text-[#6d7482] truncate mb-0.5 pl-2 border-l-2 border-black/20">
+                    <div className="text-[11.5px] text-[var(--ink-muted)] truncate mb-0.5 pl-2 border-l-2 border-[var(--hairline)]">
                       “{fb.quote}”
                     </div>
                   )}
                   <span
                     className={`block text-[14.5px] leading-[1.48] tracking-[-0.015em] break-keep transition ${
-                      fb.done ? 'text-[#89909d] line-through' : 'text-[#14161b]'
+                      fb.done
+                        ? 'text-[var(--ink-muted)] line-through opacity-75'
+                        : 'text-[var(--ink-primary)]'
                     }`}
                   >
                     {fb.text}
@@ -95,7 +99,7 @@ const LensBody: React.FC<{
                   type="button"
                   onClick={() => onDelete(fb.id)}
                   aria-label="피드백 삭제"
-                  className="opacity-0 group-hover:opacity-50 hover:!opacity-100 p-0.5 text-[#535966] transition cursor-pointer shrink-0"
+                  className="opacity-0 group-hover:opacity-50 hover:!opacity-100 p-0.5 text-[var(--ink-muted)] transition cursor-pointer shrink-0"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -106,18 +110,21 @@ const LensBody: React.FC<{
       )}
 
       {/* Bottom inline input + circular crystal glass + orb */}
-      <form onSubmit={handleSubmit} className="mt-6 pt-3 flex items-center justify-between gap-2.5 w-full min-w-0">
+      <form
+        onSubmit={handleSubmit}
+        className="mt-6 pt-3 flex items-center justify-between gap-2.5 w-full min-w-0"
+      >
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
           type="text"
           placeholder="새 피드백 입력..."
-          className="min-w-0 flex-1 w-full bg-transparent text-[14px] text-[#0d0e11] placeholder-[#7c8391] focus:outline-none py-1"
+          className="min-w-0 flex-1 w-full bg-transparent text-[14px] text-[var(--ink-primary)] focus:outline-none py-1"
         />
         <button
           type="submit"
           aria-label="피드백 추가"
-          className="crystal-pill w-[40px] h-[40px] rounded-full flex items-center justify-center text-[#2f343f] shrink-0 hover:text-black cursor-pointer"
+          className="crystal-pill w-[40px] h-[40px] rounded-full flex items-center justify-center text-[var(--ink-secondary)] shrink-0 hover:text-[var(--ink-primary)] cursor-pointer"
         >
           <Plus className="w-[18px] h-[18px] stroke-[2]" />
         </button>
@@ -151,7 +158,7 @@ export const FeedbackLensPanel: React.FC<FeedbackLensPanelProps> = ({
 
   return (
     <>
-      {/* Desktop Tall Beveled Clear Liquid Glass Slab */}
+      {/* Desktop Tall Beveled Liquid Glass Slab */}
       <aside
         ref={slabRef}
         data-glass-lens="feedback-slab"
@@ -165,7 +172,7 @@ export const FeedbackLensPanel: React.FC<FeedbackLensPanelProps> = ({
         />
       </aside>
 
-      {/* Mobile Light-Mode Crystal Bottom Sheet */}
+      {/* Mobile Crystal Bottom Sheet */}
       <AnimatePresence>
         {mobileOpen && (
           <motion.div
@@ -173,7 +180,8 @@ export const FeedbackLensPanel: React.FC<FeedbackLensPanelProps> = ({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onMobileClose}
-            className="lg:hidden fixed inset-0 z-50 flex items-end justify-center p-3 bg-black/18 backdrop-blur-[4px]"
+            style={{ backgroundColor: 'var(--modal-backdrop)' }}
+            className="lg:hidden fixed inset-0 z-50 flex items-end justify-center p-3 backdrop-blur-[5px]"
           >
             <motion.div
               initial={{ y: 44, opacity: 0 }}
