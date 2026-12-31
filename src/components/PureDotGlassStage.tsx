@@ -5,7 +5,8 @@ export type ThemeMode = 'light' | 'dark';
 export type GlassLensKind =
   | 'header-pill'
   | 'theme-orb'
-  | 'mobile-pill'
+  | 'mobile-dock'
+  | 'mobile-fab'
   | 'editor-slab'
   | 'feedback-slab'
   | 'archive-row';
@@ -15,15 +16,23 @@ interface LensEntry {
   canvas: HTMLCanvasElement;
   ctx: CanvasRenderingContext2D;
   kind: GlassLensKind;
+  desktopOnly?: boolean;
   cssW: number;
   cssH: number;
   lastPw: number;
   lastPh: number;
 }
 
-const PAD_CSS = 28;
+const PAD_CSS = 24;
 const MAX_BUFFER_DIM = 2048;
 
+/**
+ * Calibrated directly against Apple iOS 26 / macOS 26 Tahoe Liquid Glass:
+ * - Floating chrome (nav pills, circular orbs, bottom dock, FAB): ultra-clear crystal center
+ *   (10%–20% alpha) with crisp white specular rim + lens-edge refraction depth + subtle spectral glint.
+ * - Elevated cards (desktop editor/feedback/archive): clean neutral crystal glass with refined
+ *   concentric specular edge — never thick neon pastel rainbow frames.
+ */
 const LENS_CONFIG: Record<
   GlassLensKind,
   {
@@ -38,57 +47,66 @@ const LENS_CONFIG: Record<
 > = {
   'header-pill': {
     radius: 999,
-    bevelMax: 22.0,
-    glassTint: 0.42,
-    prismScale: 1.0,
-    centerAlphaLight: 0.44,
-    centerAlphaDark: 0.48,
+    bevelMax: 15.0,
+    glassTint: 0.24,
+    prismScale: 0.34,
+    centerAlphaLight: 0.14,
+    centerAlphaDark: 0.22,
     backdropBlur: true,
   },
   'theme-orb': {
     radius: 999,
-    bevelMax: 20.0,
-    glassTint: 0.44,
-    prismScale: 1.0,
-    centerAlphaLight: 0.46,
-    centerAlphaDark: 0.5,
+    bevelMax: 14.0,
+    glassTint: 0.26,
+    prismScale: 0.36,
+    centerAlphaLight: 0.16,
+    centerAlphaDark: 0.24,
     backdropBlur: true,
   },
-  'mobile-pill': {
+  'mobile-dock': {
     radius: 999,
-    bevelMax: 22.0,
-    glassTint: 0.42,
-    prismScale: 1.0,
-    centerAlphaLight: 0.4,
-    centerAlphaDark: 0.48,
+    bevelMax: 15.0,
+    glassTint: 0.22,
+    prismScale: 0.34,
+    centerAlphaLight: 0.13,
+    centerAlphaDark: 0.22,
+    backdropBlur: true,
+  },
+  'mobile-fab': {
+    radius: 999,
+    bevelMax: 14.0,
+    glassTint: 0.26,
+    prismScale: 0.38,
+    centerAlphaLight: 0.16,
+    centerAlphaDark: 0.24,
     backdropBlur: true,
   },
   'editor-slab': {
     radius: 26,
-    bevelMax: 42.0,
-    glassTint: 0.52,
-    prismScale: 0.96,
-    centerAlphaLight: 0.82,
-    centerAlphaDark: 0.78,
+    bevelMax: 24.0,
+    glassTint: 0.56,
+    prismScale: 0.24,
+    centerAlphaLight: 0.72,
+    centerAlphaDark: 0.68,
     backdropBlur: false,
   },
   'feedback-slab': {
     radius: 26,
-    bevelMax: 40.0,
-    glassTint: 0.48,
-    prismScale: 0.96,
-    centerAlphaLight: 0.8,
-    centerAlphaDark: 0.76,
-    backdropBlur: false,
+    bevelMax: 22.0,
+    glassTint: 0.42,
+    prismScale: 0.28,
+    centerAlphaLight: 0.46,
+    centerAlphaDark: 0.52,
+    backdropBlur: true,
   },
   'archive-row': {
     radius: 18,
-    bevelMax: 26.0,
-    glassTint: 0.38,
-    prismScale: 0.92,
-    centerAlphaLight: 0.76,
-    centerAlphaDark: 0.74,
-    backdropBlur: false,
+    bevelMax: 16.0,
+    glassTint: 0.34,
+    prismScale: 0.26,
+    centerAlphaLight: 0.48,
+    centerAlphaDark: 0.46,
+    backdropBlur: true,
   },
 };
 
@@ -104,9 +122,9 @@ precision highp float;
 uniform vec2 uRes;           // canvas pixel dimensions (pw, ph)
 uniform vec2 uHalfSize;      // card half-size in canvas pixels
 uniform float uDpr;
-uniform vec2 uMouse;         // normalized global pointer (0..1)
+uniform vec2 uMouse;         // normalized pointer/gyro/scroll light (0..1)
 uniform float uTime;
-uniform float uDark;         // 0 = pure light, 1 = pure dark
+uniform float uDark;         // 0 = Apple Pure Light, 1 = Apple Pure Dark
 uniform vec4 uParams;        // radiusPx, bevelMaxPx, glassTint, prismScale
 uniform vec2 uCenterAlpha;   // (lightCenterAlpha, darkCenterAlpha)
 
@@ -123,7 +141,6 @@ float squircleHeight(float t) {
 }
 
 void main() {
-  // Top-left pixel origin inside this lens's own canvas
   vec2 px = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
   vec2 center = uRes * 0.5;
   vec2 p = px - center;
@@ -138,11 +155,11 @@ void main() {
     return;
   }
 
-  // Smooth transparent elevation drop shadow outside the glass boundary
-  float lightShadow = exp(-max(d, 0.0) / (15.0 * uDpr)) * 0.088 + exp(-max(d, 0.0) / (3.4 * uDpr)) * 0.055;
-  float darkShadow = exp(-max(d, 0.0) / (14.0 * uDpr)) * 0.58;
+  // Soft physical iOS 26 floating elevation shadow (subtle in light, grounded in dark)
+  float lightShadow = exp(-max(d, 0.0) / (13.0 * uDpr)) * 0.068 + exp(-max(d, 0.0) / (2.8 * uDpr)) * 0.042;
+  float darkShadow = exp(-max(d, 0.0) / (13.0 * uDpr)) * 0.52;
   float shadowA = mix(lightShadow, darkShadow, uDark) * smoothstep(pad, 0.0, d);
-  vec3 shadowCol = mix(vec3(0.05, 0.08, 0.16), vec3(0.0), uDark);
+  vec3 shadowCol = mix(vec3(0.04, 0.05, 0.09), vec3(0.0), uDark);
 
   if (d > 0.0) {
     outColor = vec4(shadowCol * shadowA, shadowA);
@@ -154,7 +171,8 @@ void main() {
   float glassTint = uParams.z;
   float prismScale = uParams.w;
 
-  float bevelPx = min(min(halfSize.x, halfSize.y) * 0.78, bevelMax * uDpr);
+  // Compact realistic iOS 26 lens bevel thickness
+  float bevelPx = min(min(halfSize.x, halfSize.y) * 0.62, bevelMax * uDpr);
   float t = clamp(edgeDist / max(bevelPx, 1.0), 0.0, 1.0);
   float h = squircleHeight(t);
 
@@ -164,87 +182,102 @@ void main() {
   ) + vec2(1e-5));
 
   vec2 normP = p / max(halfSize, vec2(1.0));
-  vec2 lightDir = normalize(vec2(-0.55, -0.83));
-  vec2 mouseLocal = (uMouse - vec2(0.5)) * 2.2;
-  vec2 toPointer = normalize(mouseLocal - normP * 0.65 + vec2(0.001));
+  vec2 lightDir = normalize(vec2(-0.52, -0.85));
+  vec2 mouseLocal = (uMouse - vec2(0.5)) * 2.0;
+  vec2 toPointer = normalize(mouseLocal - normP * 0.55 + vec2(0.001));
 
-  float outerLip = exp(-edgeDist / (1.45 * uDpr));
-  float specBand = exp(-abs(edgeDist - 2.0 * uDpr) / (1.35 * uDpr));
-  float innerRing = exp(-abs(edgeDist - 5.8 * uDpr) / (1.45 * uDpr));
-  float topSpec = pow(max(0.0, dot(grad, lightDir)), 1.65);
-  float botBounce = pow(max(0.0, dot(grad, -lightDir)), 2.35) * 0.58;
-  float ptrSpec = pow(max(0.0, dot(grad, toPointer)), 3.0) * 0.55;
+  // Apple iOS 26 Optical Signatures:
+  // 1) Razor-sharp outer glass lip (defines the physical cut edge)
+  float outerLip = exp(-edgeDist / (1.05 * uDpr));
+  // 2) Crisp 85% pure white specular highlight ribbon at 1.4px inside edge
+  float specBand = exp(-abs(edgeDist - 1.45 * uDpr) / (1.05 * uDpr));
+  // 3) Subtle secondary internal reflection ring (gives real glass thickness)
+  float innerRing = exp(-abs(edgeDist - 4.4 * uDpr) / (1.35 * uDpr));
+  // 4) Soft internal refraction darkening just inside the bevel (physical glass lensing cue!)
+  float lensDepth = exp(-abs(edgeDist - 2.9 * uDpr) / (2.4 * uDpr));
 
-  // Continuous Apple iOS 26 thin-film optical spectrum phase
+  // Directional light concentration (brightest top-left + secondary bottom-right bounce + dynamic pointer/gyro)
+  float topSpec = pow(max(0.0, dot(grad, lightDir)), 1.75);
+  float botBounce = pow(max(0.0, dot(grad, -lightDir)), 2.5) * 0.55;
+  float ptrSpec = pow(max(0.0, dot(grad, toPointer)), 3.2) * 0.58;
+  float specEnergy = clamp(0.22 + topSpec * 0.72 + botBounce * 0.48 + ptrSpec * 0.52, 0.0, 1.0);
+
+  // Delicate, authentic thin-film chromatic dispersion ONLY concentrated at high-curvature corners & specular peaks
   float angle = atan(grad.y, grad.x);
-  float cornerBoost = 1.0 + 0.65 * pow(abs(grad.x * grad.y) * 2.0, 1.35);
-  float specPhase = angle * 1.55 + dot(normP, vec2(1.45, -1.15)) + uTime * 0.32 + (uMouse.x - 0.5) * 2.4;
-
+  float cornerPeak = pow(abs(grad.x * grad.y) * 2.0, 1.45);
+  float specPhase = angle * 1.45 + dot(normP, vec2(1.2, -0.95)) + uTime * 0.28 + (uMouse.x - 0.5) * 2.2;
   vec3 prism = vec3(
-    0.54 + 0.46 * cos(specPhase + 0.15),
-    0.56 + 0.44 * cos(specPhase + 2.25),
-    0.62 + 0.38 * cos(specPhase + 4.20)
+    0.58 + 0.42 * cos(specPhase + 0.15),
+    0.60 + 0.40 * cos(specPhase + 2.25),
+    0.66 + 0.34 * cos(specPhase + 4.18)
   );
-  vec3 crystalPrism = mix(vec3(0.98), prism, 0.84);
+  vec3 subtlePrism = mix(vec3(1.0), prism, 0.62);
 
-  float bevelCurve = pow(1.0 - t, 2.30) * (0.36 + 0.38 * topSpec + 0.30 * botBounce + 0.30 * ptrSpec) * cornerBoost;
-  float iridRim = exp(-abs(edgeDist - 3.6 * uDpr) / (2.7 * uDpr)) * (0.42 + 0.48 * topSpec + 0.38 * botBounce + 0.36 * ptrSpec) * cornerBoost;
+  float iridGlint = exp(-abs(edgeDist - 2.5 * uDpr) / (1.85 * uDpr)) * (0.28 + 0.72 * cornerPeak) * specEnergy;
+  float bevelCurve = pow(1.0 - t, 2.65) * (0.18 + 0.42 * cornerPeak) * specEnergy;
   float bevelShade = (1.0 - h) * dot(grad, -lightDir);
 
-  // Pure Studio Light reference + 3D Curved Liquid Glass optics
-  vec3 lightBase = vec3(0.975, 0.980, 0.990);
-  vec3 lightGlass = mix(lightBase, vec3(0.996, 0.998, 1.0), glassTint);
-  lightGlass -= vec3(clamp(bevelShade, 0.0, 1.0) * 0.036);
-  lightGlass += vec3(clamp(-bevelShade, 0.0, 1.0) * 0.026);
-  lightGlass = mix(lightGlass, lightGlass * mix(vec3(1.0), crystalPrism, 0.88), clamp(bevelCurve * 0.74 * prismScale, 0.0, 0.62));
-  lightGlass = mix(lightGlass, mix(crystalPrism, vec3(1.0), 0.14), clamp(iridRim * 0.66 * prismScale, 0.0, 0.62));
-  float lipShade = outerLip * (0.19 + (1.0 - topSpec) * 0.12);
-  vec3 lipCol = mix(vec3(0.14, 0.18, 0.28), prism * 0.62, 0.60);
-  lightGlass = mix(lightGlass, lipCol, lipShade);
-  float whiteSpec = clamp(specBand * (0.48 + topSpec * 0.46 + botBounce * 0.28 + ptrSpec * 0.32), 0.0, 0.94);
-  lightGlass = mix(lightGlass, vec3(1.0), whiteSpec);
-  lightGlass = mix(lightGlass, mix(vec3(1.0), crystalPrism, 0.44), clamp(innerRing * (0.30 + topSpec * 0.36), 0.0, 0.72));
-  lightGlass = mix(lightGlass, vec3(1.0), smoothstep(0.25, -halfSize.y, p.y) * 0.06);
+  // ================= PURE LIGHT MODE CRYSTAL LIQUID GLASS =================
+  vec3 lightGlass = vec3(1.0);
+  // Subtle cool optical tint inside the refractive bevel band (like real optical glass, NOT neon!)
+  lightGlass -= vec3(0.048, 0.052, 0.068) * lensDepth * (0.55 + 0.45 * (1.0 - topSpec));
+  lightGlass -= vec3(clamp(bevelShade, 0.0, 1.0) * 0.042);
+  lightGlass += vec3(clamp(-bevelShade, 0.0, 1.0) * 0.025);
+  // Whisper-thin iridescent optical glint (strictly restrained so glass looks 100% pure Apple iOS 26!)
+  lightGlass = mix(lightGlass, lightGlass * subtlePrism, clamp(bevelCurve * 0.55 * prismScale, 0.0, 0.26));
+  lightGlass = mix(lightGlass, subtlePrism, clamp(iridGlint * 0.52 * prismScale, 0.0, 0.30));
+  // Hairline neutral dark-silver physical edge contour (defines clear glass on pure white!)
+  float lightEdgeLine = outerLip * (0.16 + (1.0 - topSpec) * 0.14);
+  lightGlass = mix(lightGlass, vec3(0.18, 0.20, 0.26), lightEdgeLine);
+  // Signature Apple 85%+ crisp pure white specular highlight on top/left & bounce edges
+  float lightSpecWhite = clamp(specBand * (0.38 + topSpec * 0.62 + botBounce * 0.36 + ptrSpec * 0.38), 0.0, 0.96);
+  lightGlass = mix(lightGlass, vec3(1.0), lightSpecWhite);
+  // Subtle inner optical ring + top-surface glossy sheen
+  lightGlass = mix(lightGlass, vec3(1.0), clamp(innerRing * (0.26 + topSpec * 0.38), 0.0, 0.65));
+  lightGlass = mix(lightGlass, vec3(1.0), smoothstep(0.15, -halfSize.y, p.y) * (0.08 + glassTint * 0.06));
 
-  // Pure Obsidian Dark reference + 3D Curved Liquid Glass optics
-  vec3 darkBase = vec3(0.032, 0.034, 0.044);
-  vec3 darkGlass = mix(darkBase, vec3(0.108, 0.118, 0.152), 0.48 + glassTint * 0.32);
-  darkGlass += vec3(clamp(-bevelShade, 0.0, 1.0) * 0.06);
-  darkGlass -= vec3(clamp(bevelShade, 0.0, 1.0) * 0.025);
-  darkGlass += prism * clamp(bevelCurve * 0.29 * prismScale, 0.0, 0.27);
-  darkGlass += mix(prism, vec3(1.0), 0.22) * clamp(iridRim * 0.37 * prismScale, 0.0, 0.39);
-  float outerBright = outerLip * (0.28 + topSpec * 0.48 + botBounce * 0.35 + ptrSpec * 0.38);
-  darkGlass += mix(vec3(1.0), prism, 0.42) * outerBright;
-  darkGlass += mix(vec3(1.0), prism, 0.35) * (innerRing * (0.14 + topSpec * 0.24));
-  darkGlass += vec3(smoothstep(0.2, -halfSize.y, p.y) * 0.085);
+  // ================= PURE DARK MODE SMOKED CRYSTAL LIQUID GLASS =================
+  vec3 darkGlass = mix(vec3(0.085, 0.090, 0.105), vec3(0.145, 0.152, 0.172), glassTint * 0.55);
+  darkGlass += vec3(clamp(-bevelShade, 0.0, 1.0) * 0.07);
+  darkGlass -= vec3(clamp(bevelShade, 0.0, 1.0) * 0.035);
+  // Crisp white/silver specular rim (Apple Dark Mode Liquid Glass signature!)
+  float darkOuterWhite = outerLip * (0.22 + topSpec * 0.56 + botBounce * 0.34 + ptrSpec * 0.36);
+  darkGlass += mix(vec3(1.0), subtlePrism, 0.24 * prismScale) * darkOuterWhite;
+  float darkSpecRibbon = specBand * (0.18 + topSpec * 0.44 + botBounce * 0.26 + ptrSpec * 0.28);
+  darkGlass += vec3(1.0) * darkSpecRibbon;
+  // Whisper-thin prismatic dispersion only at specular corners
+  darkGlass += prism * clamp(iridGlint * 0.26 * prismScale, 0.0, 0.18);
+  darkGlass += prism * clamp(bevelCurve * 0.16 * prismScale, 0.0, 0.12);
+  darkGlass += vec3(1.0) * (innerRing * (0.08 + topSpec * 0.16));
+  darkGlass += vec3(smoothstep(0.2, -halfSize.y, p.y) * 0.075);
 
   vec3 glass = clamp(mix(lightGlass, darkGlass, uDark), 0.0, 1.0);
 
-  // High-opacity crisp 3D bevel/rim + crystal-translucent center (lets scrolled content frost through pills!)
+  // Ultra-clear crystal center alpha + crisp high-visibility specular rim alpha!
   float centerA = mix(uCenterAlpha.x, uCenterAlpha.y, uDark);
-  float opticalEdge = clamp(
-    pow(1.0 - t, 1.45) * 0.96 +
-    outerLip * 0.92 +
-    specBand * 0.95 +
-    iridRim * 0.85 +
-    innerRing * 0.65,
+  float rimOpacity = clamp(
+    outerLip * 0.88 +
+    specBand * (0.52 + 0.46 * specEnergy) +
+    lensDepth * 0.34 +
+    innerRing * 0.32 +
+    iridGlint * 0.35 * prismScale,
     0.0,
-    1.0
+    0.96
   );
-  float glassA = mix(centerA, 0.99, opticalEdge);
+  float glassA = clamp(mix(centerA, 0.96, rimOpacity), centerA, 0.98);
 
-  float aa = smoothstep(0.0, 1.35 * uDpr, edgeDist);
+  float aa = smoothstep(0.0, 1.25 * uDpr, edgeDist);
   vec3 finalRgb = mix(shadowCol, glass, aa);
   float finalA = mix(shadowA, glassA, aa);
 
-  // Premultiplied alpha output for exact GPU-to-2D compositing
   outColor = vec4(finalRgb * finalA, finalA);
 }`;
 
 /**
- * Shared singleton offscreen WebGL2 3D Liquid Glass renderer.
+ * Shared singleton offscreen WebGL2 Apple iOS 26 Crystal Liquid Glass renderer.
  * Draws each glass lens into its own DOM-locked child <canvas> so iOS Safari
- * compositor scrolling has literally 0.000px text/glass drift!
+ * scrolling stays 100% locked (0.000px drift) while responding to pointer, touch,
+ * scroll reflection shift, and iPhone device tilt!
  */
 class SharedLiquidGlassEngine {
   private entries = new Set<LensEntry>();
@@ -264,17 +297,16 @@ class SharedLiquidGlassEngine {
 
   private targetTheme: ThemeMode = 'light';
   private darkMix = 0;
-  private targetMx = 0.5;
-  private targetMy = 0.35;
-  private smoothMx = 0.5;
-  private smoothMy = 0.35;
+  private targetMx = 0.38;
+  private targetMy = 0.24;
+  private smoothMx = 0.38;
+  private smoothMy = 0.24;
   private impulse = 0;
   private t = 0;
   private lastNow = 0;
   private lastActiveMs = 0;
   private raf = 0;
   private idleTimer = 0;
-  private dirty = true;
   private listening = false;
   private reducedMotion = false;
 
@@ -370,9 +402,25 @@ class SharedLiquidGlassEngine {
     }
   };
 
+  private onScroll = () => {
+    // Subtle iOS 26 specular light travel along glass rims as content glides underneath
+    const y = window.scrollY || 0;
+    this.targetMx = 0.5 + Math.sin(y * 0.0085) * 0.34;
+    this.targetMy = 0.3 + Math.cos(y * 0.0065) * 0.24;
+    this.wake();
+  };
+
+  private onDeviceOrientation = (e: DeviceOrientationEvent) => {
+    if (e.gamma == null || e.beta == null) return;
+    const gx = Math.max(-35, Math.min(35, e.gamma)) / 70 + 0.5;
+    const gy = Math.max(-35, Math.min(35, e.beta - 35)) / 70 + 0.5;
+    this.targetMx = gx;
+    this.targetMy = gy;
+    this.wake();
+  };
+
   private onResize = () => {
     this.entries.forEach((entry) => this.measureEntry(entry));
-    this.dirty = true;
     this.wake();
   };
 
@@ -381,6 +429,8 @@ class SharedLiquidGlassEngine {
     this.listening = true;
     window.addEventListener('pointermove', this.onPointerMove, { passive: true });
     window.addEventListener('touchmove', this.onTouchMove, { passive: true });
+    window.addEventListener('scroll', this.onScroll, { passive: true });
+    window.addEventListener('deviceorientation', this.onDeviceOrientation, { passive: true });
     window.addEventListener('resize', this.onResize, { passive: true });
   }
 
@@ -389,13 +439,11 @@ class SharedLiquidGlassEngine {
     if (immediate || this.reducedMotion) {
       this.darkMix = theme === 'dark' ? 1 : 0;
     }
-    this.dirty = true;
     this.wake();
   }
 
   pulse(amount = 0.65) {
     this.impulse = Math.min(2.2, this.impulse + amount);
-    this.dirty = true;
     this.wake();
   }
 
@@ -405,7 +453,6 @@ class SharedLiquidGlassEngine {
     if (w !== entry.cssW || h !== entry.cssH) {
       entry.cssW = w;
       entry.cssH = h;
-      this.dirty = true;
       this.wake();
     }
   }
@@ -413,7 +460,6 @@ class SharedLiquidGlassEngine {
   register(entry: LensEntry) {
     this.entries.add(entry);
     this.measureEntry(entry);
-    this.dirty = true;
     if (this.initGl()) {
       this.wake();
     }
@@ -462,6 +508,7 @@ class SharedLiquidGlassEngine {
     gl.uniform1f(u.uDark, this.darkMix);
 
     this.entries.forEach((entry) => {
+      if (entry.desktopOnly && window.innerWidth < 1024) return;
       const cssW = entry.host.offsetWidth;
       const cssH = entry.host.offsetHeight;
       if (cssW < 8 || cssH < 8) return;
@@ -531,12 +578,11 @@ class SharedLiquidGlassEngine {
     if (Math.abs(targetDark - this.darkMix) < 0.002) this.darkMix = targetDark;
 
     if (!this.reducedMotion) {
-      this.t += dt * 0.72 + this.impulse * dt * 1.15;
+      this.t += dt * 0.55 + this.impulse * dt * 1.1;
     }
     this.impulse *= Math.exp(-dt * 4.5);
 
     this.renderAll();
-    this.dirty = false;
 
     const settling =
       Math.abs(targetDark - this.darkMix) > 0.002 ||
@@ -545,7 +591,7 @@ class SharedLiquidGlassEngine {
       this.impulse > 0.03;
 
     const focused = document.hasFocus();
-    const active = focused && (settling || now - this.lastActiveMs < 1100);
+    const active = focused && (settling || now - this.lastActiveMs < 1000);
 
     if (active) {
       this.raf = requestAnimationFrame(this.tick);
@@ -553,17 +599,13 @@ class SharedLiquidGlassEngine {
       this.idleTimer = window.setTimeout(() => {
         this.idleTimer = 0;
         if (this.entries.size > 0) this.raf = requestAnimationFrame(this.tick);
-      }, focused ? 130 : 480);
+      }, focused ? 140 : 480);
     }
   };
 }
 
 export const liquidGlassEngine = new SharedLiquidGlassEngine();
 
-/**
- * Keeps the shared WebGL2 3D Liquid Glass engine synchronized with React theme & motion impulses.
- * Renders no fixed full-screen canvas (so iOS Safari scroll drift is mathematically impossible).
- */
 export const PureDotGlassStage: React.FC<{
   theme: ThemeMode;
   motionKey?: string;
@@ -577,17 +619,16 @@ export const PureDotGlassStage: React.FC<{
   }, [theme]);
 
   useEffect(() => {
-    if (motionKey) liquidGlassEngine.pulse(0.65);
+    if (motionKey) liquidGlassEngine.pulse(0.6);
   }, [motionKey]);
 
   return null;
 };
 
-/**
- * DOM-locked 3D WebGL2 Liquid Glass surface rendered directly inside its parent card or pill.
- * Moves with the parent as one native GPU compositor layer at 120Hz (0px scroll drift!).
- */
-export const GlassSurface: React.FC<{ kind: GlassLensKind }> = ({ kind }) => {
+export const GlassSurface: React.FC<{ kind: GlassLensKind; desktopOnly?: boolean }> = ({
+  kind,
+  desktopOnly = false,
+}) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const cfg = LENS_CONFIG[kind];
 
@@ -603,6 +644,7 @@ export const GlassSurface: React.FC<{ kind: GlassLensKind }> = ({ kind }) => {
       canvas,
       ctx,
       kind,
+      desktopOnly,
       cssW: host.offsetWidth,
       cssH: host.offsetHeight,
       lastPw: 0,
@@ -623,21 +665,16 @@ export const GlassSurface: React.FC<{ kind: GlassLensKind }> = ({ kind }) => {
       ro?.disconnect();
       liquidGlassEngine.unregister(entry);
     };
-  }, [kind]);
+  }, [kind, desktopOnly]);
+
+  const visClass = desktopOnly ? 'hidden lg:block' : '';
 
   return (
     <>
       {cfg.backdropBlur && (
-        <span
-          aria-hidden="true"
-          className="glass-backdrop-layer"
-        />
+        <span aria-hidden="true" className={`glass-backdrop-layer ${visClass}`} />
       )}
-      <canvas
-        ref={canvasRef}
-        aria-hidden="true"
-        className="glass-webgl-layer"
-      />
+      <canvas ref={canvasRef} aria-hidden="true" className={`glass-webgl-layer ${visClass}`} />
     </>
   );
 };

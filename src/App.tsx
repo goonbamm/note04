@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Link2, Plus, Trash2 } from 'lucide-react';
+import { Check, Link2, Maximize2, MessageSquareText, Plus, Search, Trash2 } from 'lucide-react';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import type { AppView, IdeaNote, NoteCategory } from './types';
 import {
@@ -197,7 +197,7 @@ export default function App() {
     }
     const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
     if (meta) {
-      meta.content = theme === 'dark' ? '#07070a' : '#F2F4F8';
+      meta.content = theme === 'dark' ? '#000000' : '#FFFFFF';
     }
   }, [theme]);
 
@@ -621,7 +621,7 @@ export default function App() {
                     animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
                     exit={{ opacity: 0, y: -6, scale: 0.992, filter: 'blur(2px)' }}
                     transition={{ duration: 0.25, ease: easeOut }}
-                    className={`max-w-[1200px] mx-auto px-6 sm:px-14 pt-1 sm:pt-2 pb-24 sm:pb-12 ${
+                    className={`max-w-[1200px] mx-auto px-5 sm:px-14 pt-3 sm:pt-3 pb-32 sm:pb-14 ${
                       isFocus ? 'max-w-[780px]' : ''
                     }`}
                   >
@@ -632,9 +632,9 @@ export default function App() {
                           : 'grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_336px] gap-8 lg:gap-12 items-start'
                       }
                     >
-                      {/* LEFT DOM-LOCKED WEBGL2 3D LIQUID GLASS EDITORIAL SLAB (Zero Scroll Drift!) */}
-                      <article className="relative overflow-visible rounded-[26px] p-6 sm:p-8 min-w-0">
-                        <GlassSurface kind="editor-slab" />
+                      {/* APPLE iOS 26 NOTES CANVAS (Open edge-to-edge on iPhone, crystal glass slab on Desktop!) */}
+                      <article className="relative overflow-visible rounded-[26px] px-1 py-2 lg:p-8 min-w-0">
+                        <GlassSurface kind="editor-slab" desktopOnly />
                         <div className="relative z-10">
                           {/* Title + Sliding Minimal Inline Category Tags */}
                           <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
@@ -644,7 +644,7 @@ export default function App() {
                                 updateActiveNote((n) => ({ ...n, title: e.target.value }))
                               }
                               placeholder="아이디어 제목을 입력하세요"
-                              className="korean-display flex-1 min-w-0 text-[21px] sm:text-[32px] font-bold text-[var(--ink-primary)] bg-transparent focus:outline-none"
+                              className="korean-display flex-1 min-w-0 text-[26px] sm:text-[32px] font-bold text-[var(--ink-primary)] bg-transparent focus:outline-none"
                             />
                             <div className="flex items-center gap-1 shrink-0">
                               {CATEGORIES.map((cat) => {
@@ -811,7 +811,7 @@ export default function App() {
                           </div>
 
                           {/* Whisper-Quiet Editorial Footer */}
-                          <div className="mt-8 sm:mt-12 pt-3 pr-32 lg:pr-0 flex flex-wrap items-center justify-between gap-4 text-[13px] text-[var(--ink-muted)]">
+                          <div className="mt-8 sm:mt-12 pt-3 flex flex-wrap items-center justify-between gap-4 text-[13px] text-[var(--ink-muted)]">
                             <div className="flex flex-wrap items-center gap-2">
                               <span>{saveState === 'saving' ? '저장 중...' : '저장됨'}</span>
                               <span>·</span>
@@ -888,19 +888,59 @@ export default function App() {
           )}
         </main>
 
-        {/* Mobile Floating WebGL2 3D Liquid Glass Feedback Lens Pill (true viewport-fixed!) */}
+        {/* Signature Apple iOS 26 Mobile Floating Liquid Glass Bottom Dock + Detached Circular Compose Button */}
         {!loading && !isArchive && !isFocus && activeNote && (
-          <div className="lg:hidden fixed bottom-5 right-5 z-30 flex items-center gap-2">
+          <div className="lg:hidden fixed bottom-5 inset-x-4 z-30 flex items-center justify-between gap-3 max-w-[440px] mx-auto pointer-events-none">
+            {/* Floating Clear Liquid Glass Action Capsule */}
+            <div className="pointer-events-auto relative overflow-visible h-[50px] px-2 rounded-full flex items-center gap-1">
+              <GlassSurface kind="mobile-dock" />
+              <button
+                type="button"
+                onClick={() => setSearchOpen(true)}
+                aria-label="검색"
+                className="relative z-10 tactile h-9 px-3 rounded-full flex items-center gap-1.5 text-[13px] font-medium text-[var(--ink-primary)] hover:bg-[var(--hover-wash)] cursor-pointer"
+              >
+                <Search className="w-[15.5px] h-[15.5px] stroke-[2]" />
+                <span>검색</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setView('focus');
+                  pulse(0.8);
+                }}
+                aria-label="집중 모드"
+                className="relative z-10 tactile h-9 px-3 rounded-full flex items-center gap-1.5 text-[13px] font-medium text-[var(--ink-secondary)] hover:bg-[var(--hover-wash)] cursor-pointer"
+              >
+                <Maximize2 className="w-[14.5px] h-[14.5px] stroke-[2]" />
+                <span>집중</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileFeedbackOpen(true)}
+                className="relative z-10 tactile h-9 px-3.5 rounded-full flex items-center gap-1.5 text-[13px] font-semibold text-[var(--ink-primary)] cursor-pointer"
+                style={{
+                  background: 'var(--glass-capsule-active)',
+                  boxShadow: 'var(--glass-capsule-shadow)',
+                }}
+              >
+                <MessageSquareText className="w-[14.5px] h-[14.5px] stroke-[2]" />
+                <span>피드백</span>
+                <span className="font-mono text-[11.5px] text-[var(--ink-muted)]">
+                  {activeNote.feedbacks.length}
+                </span>
+              </button>
+            </div>
+
+            {/* Detached Circular Liquid Glass New Note Orb */}
             <button
               type="button"
-              onClick={() => setMobileFeedbackOpen(true)}
-              className="relative overflow-visible tactile px-4 py-2.5 rounded-full text-[13px] font-semibold text-[var(--ink-primary)] flex items-center gap-2 cursor-pointer"
+              onClick={() => createNote()}
+              aria-label="새 노트"
+              className="pointer-events-auto relative overflow-visible tactile w-[50px] h-[50px] rounded-full flex items-center justify-center text-[var(--ink-primary)] cursor-pointer shrink-0"
             >
-              <GlassSurface kind="mobile-pill" />
-              <span className="relative z-10">피드백 렌즈</span>
-              <span className="relative z-10 font-mono text-[12px] text-[var(--ink-muted)]">
-                {activeNote.feedbacks.length}
-              </span>
+              <GlassSurface kind="mobile-fab" />
+              <Plus className="relative z-10 w-[21px] h-[21px] stroke-[2.1]" />
             </button>
           </div>
         )}
