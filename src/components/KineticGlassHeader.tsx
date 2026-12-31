@@ -2,7 +2,7 @@ import React from 'react';
 import { ArrowRight, Minimize2, Moon, Plus, Search, Sun } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import type { AppView, IdeaNote } from '../types';
-import type { ThemeMode } from './PureDotGlassStage';
+import { GlassSurface, type ThemeMode } from './PureDotGlassStage';
 
 interface KineticGlassHeaderProps {
   view: AppView;
@@ -41,7 +41,7 @@ const AnimatedThemeIcon: React.FC<{ isDark: boolean; className?: string }> = ({
 );
 
 /**
- * Pure Transparent Header Layout over the unified Light / Dark iOS 26 Liquid Glass stage.
+ * Pure Transparent Header Layout with DOM-locked WebGL2 3D Refractive Liquid Glass pills.
  * Features fluid Framer Motion view transitions, sliding `layoutId` active note pill,
  * rotating Sun/Moon icon morph, and snappy iOS tactile press states.
  */
@@ -69,7 +69,7 @@ export const KineticGlassHeader: React.FC<KineticGlassHeaderProps> = ({
 
   return (
     <header
-      className={`relative z-20 w-full bg-transparent overflow-hidden select-none transition-[height] duration-350 ease-[cubic-bezier(0.23,1,0.32,1)] ${
+      className={`relative z-20 w-full bg-transparent overflow-visible select-none transition-[height] duration-350 ease-[cubic-bezier(0.23,1,0.32,1)] ${
         isFocus ? 'h-[68px]' : 'h-[176px] sm:h-[212px]'
       }`}
     >
@@ -85,9 +85,8 @@ export const KineticGlassHeader: React.FC<KineticGlassHeaderProps> = ({
               transition={{ duration: 0.22, ease: EASE_OUT }}
               className="w-full flex items-center justify-center"
             >
-              <div
-                className="liquid-glass liquid-glass-pill h-[42px] px-5 rounded-full flex items-center gap-3 text-[13px] text-[var(--ink-primary)]"
-              >
+              <div className="relative overflow-visible h-[42px] px-5 rounded-full flex items-center gap-3 text-[13px] text-[var(--ink-primary)]">
+                <GlassSurface kind="header-pill" />
                 <span className="relative z-10 font-mono text-[var(--ink-muted)]">{activeNum}</span>
                 <span className="relative z-10 text-[var(--ink-subtle)]">·</span>
                 <span className="relative z-10 font-medium truncate max-w-[150px] sm:max-w-[300px]">
@@ -142,16 +141,16 @@ export const KineticGlassHeader: React.FC<KineticGlassHeaderProps> = ({
                   onClick={onToggleTheme}
                   title={themeLabel}
                   aria-label={themeLabel}
-                  className="sm:hidden tactile liquid-glass liquid-glass-pill w-10 h-10 rounded-full flex items-center justify-center text-[var(--ink-primary)] cursor-pointer shrink-0"
+                  className="sm:hidden relative overflow-visible tactile w-10 h-10 rounded-full flex items-center justify-center text-[var(--ink-primary)] cursor-pointer shrink-0"
                 >
+                  <GlassSurface kind="theme-orb" />
                   <AnimatedThemeIcon isDark={isDark} />
                 </button>
               </div>
 
               <div className="w-full max-w-[660px] flex items-center gap-2.5">
-                <div
-                  className="liquid-glass liquid-glass-pill flex-1 h-[54px] sm:h-[58px] rounded-full flex items-center pl-6 pr-2.5"
-                >
+                <div className="relative overflow-visible flex-1 h-[54px] sm:h-[58px] rounded-full flex items-center pl-6 pr-2.5">
+                  <GlassSurface kind="header-pill" />
                   <form onSubmit={onQuickSubmit} className="relative z-10 w-full flex items-center gap-2.5">
                     <input
                       value={quickTitle}
@@ -220,68 +219,70 @@ export const KineticGlassHeader: React.FC<KineticGlassHeaderProps> = ({
                   onClick={onToggleTheme}
                   title={themeLabel}
                   aria-label={themeLabel}
-                  className="sm:hidden tactile liquid-glass liquid-glass-pill w-10 h-10 rounded-full flex items-center justify-center text-[var(--ink-primary)] cursor-pointer shrink-0"
+                  className="sm:hidden relative overflow-visible tactile w-10 h-10 rounded-full flex items-center justify-center text-[var(--ink-primary)] cursor-pointer shrink-0"
                 >
+                  <GlassSurface kind="theme-orb" />
                   <AnimatedThemeIcon isDark={isDark} />
                 </button>
               </div>
 
               <div className="sm:absolute sm:left-1/2 sm:-translate-x-1/2 sm:top-0 max-w-full">
-                <div
-                  className="liquid-glass liquid-glass-pill h-[46px] sm:h-[56px] px-2.5 sm:px-5 rounded-full inline-flex items-center gap-0.5 sm:gap-1.5 max-w-full overflow-x-auto no-scrollbar"
-                >
-                  {recentThree.map((n, idx) => {
-                    const isCurrent = n.id === activeNote?.id;
-                    return (
-                      <React.Fragment key={n.id}>
-                        {idx > 0 && (
-                          <span className="relative z-10 text-[var(--ink-subtle)] text-[11px] select-none opacity-60">
-                            ·
-                          </span>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => onSelectNote(n.id)}
-                          className={`relative z-10 tactile px-2 sm:px-3 py-1 sm:py-1.5 rounded-full text-[12.5px] sm:text-[14px] whitespace-nowrap cursor-pointer ${
-                            isCurrent
-                              ? 'text-[var(--ink-primary)] font-semibold'
-                              : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)] font-normal'
-                          }`}
-                        >
-                          {isCurrent && (
-                            <motion.span
-                              layoutId="headerActivePill"
-                              transition={{ type: 'spring', stiffness: 440, damping: 34 }}
-                              className="absolute inset-0 rounded-full bg-[var(--chip-active-bg)]"
-                            />
+                <div className="relative overflow-visible h-[46px] sm:h-[56px] px-2.5 sm:px-5 rounded-full inline-flex items-center max-w-full">
+                  <GlassSurface kind="header-pill" />
+                  <div className="relative z-10 inline-flex items-center gap-0.5 sm:gap-1.5 max-w-full overflow-x-auto no-scrollbar">
+                    {recentThree.map((n, idx) => {
+                      const isCurrent = n.id === activeNote?.id;
+                      return (
+                        <React.Fragment key={n.id}>
+                          {idx > 0 && (
+                            <span className="text-[var(--ink-subtle)] text-[11px] select-none opacity-60">
+                              ·
+                            </span>
                           )}
-                          <span className="relative z-10">
-                            {n.date} {n.category}
-                          </span>
-                        </button>
-                      </React.Fragment>
-                    );
-                  })}
+                          <button
+                            type="button"
+                            onClick={() => onSelectNote(n.id)}
+                            className={`relative tactile px-2 sm:px-3 py-1 sm:py-1.5 rounded-full text-[12.5px] sm:text-[14px] whitespace-nowrap cursor-pointer ${
+                              isCurrent
+                                ? 'text-[var(--ink-primary)] font-semibold'
+                                : 'text-[var(--ink-muted)] hover:text-[var(--ink-primary)] font-normal'
+                            }`}
+                          >
+                            {isCurrent && (
+                              <motion.span
+                                layoutId="headerActivePill"
+                                transition={{ type: 'spring', stiffness: 440, damping: 34 }}
+                                className="absolute inset-0 rounded-full bg-[var(--chip-active-bg)]"
+                              />
+                            )}
+                            <span className="relative z-10">
+                              {n.date} {n.category}
+                            </span>
+                          </button>
+                        </React.Fragment>
+                      );
+                    })}
 
-                  <div className="relative z-10 flex items-center gap-0.5 sm:gap-1 pl-1 sm:pl-2.5">
-                    <button
-                      type="button"
-                      onClick={onOpenSearch}
-                      title="검색 (⌘K)"
-                      aria-label="검색"
-                      className="tactile w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--hover-wash)] cursor-pointer"
-                    >
-                      <Search className="w-[15.5px] h-[15.5px] sm:w-[16.5px] sm:h-[16.5px] stroke-[1.9]" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={onCreateNote}
-                      title="새 노트"
-                      aria-label="새 노트"
-                      className="tactile w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--hover-wash)] cursor-pointer"
-                    >
-                      <Plus className="w-[16px] h-[16px] sm:w-[17px] sm:h-[17px] stroke-[2]" />
-                    </button>
+                    <div className="flex items-center gap-0.5 sm:gap-1 pl-1 sm:pl-2.5">
+                      <button
+                        type="button"
+                        onClick={onOpenSearch}
+                        title="검색 (⌘K)"
+                        aria-label="검색"
+                        className="tactile w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--hover-wash)] cursor-pointer"
+                      >
+                        <Search className="w-[15.5px] h-[15.5px] sm:w-[16.5px] sm:h-[16.5px] stroke-[1.9]" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={onCreateNote}
+                        title="새 노트"
+                        aria-label="새 노트"
+                        className="tactile w-7 h-7 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--hover-wash)] cursor-pointer"
+                      >
+                        <Plus className="w-[16px] h-[16px] sm:w-[17px] sm:h-[17px] stroke-[2]" />
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -293,8 +294,9 @@ export const KineticGlassHeader: React.FC<KineticGlassHeaderProps> = ({
                   onClick={onToggleTheme}
                   title={themeLabel}
                   aria-label={themeLabel}
-                  className="tactile liquid-glass liquid-glass-pill w-11 h-11 rounded-full flex items-center justify-center text-[var(--ink-primary)] cursor-pointer"
+                  className="relative overflow-visible tactile w-11 h-11 rounded-full flex items-center justify-center text-[var(--ink-primary)] cursor-pointer"
                 >
+                  <GlassSurface kind="theme-orb" />
                   <AnimatedThemeIcon isDark={isDark} />
                 </button>
               </div>

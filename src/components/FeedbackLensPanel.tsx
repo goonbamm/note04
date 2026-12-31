@@ -1,7 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { Check, Plus, Trash2, X } from 'lucide-react';
 import { AnimatePresence, motion, type PanInfo } from 'framer-motion';
 import type { FeedbackItem } from '../types';
+import { GlassSurface } from './PureDotGlassStage';
 
 interface FeedbackLensPanelProps {
   feedbacks: FeedbackItem[];
@@ -168,21 +169,6 @@ export const FeedbackLensPanel: React.FC<FeedbackLensPanelProps> = ({
   mobileOpen,
   onMobileClose,
 }) => {
-  const slabRef = useRef<HTMLElement | null>(null);
-
-  useEffect(() => {
-    const el = slabRef.current;
-    if (!el) return;
-    const onMove = (e: PointerEvent) => {
-      const r = el.getBoundingClientRect();
-      if (!r.width) return;
-      el.style.setProperty('--gx', `${(((e.clientX - r.left) / r.width) * 100).toFixed(1)}%`);
-      el.style.setProperty('--gy', `${(((e.clientY - r.top) / r.height) * 100).toFixed(1)}%`);
-    };
-    window.addEventListener('pointermove', onMove, { passive: true });
-    return () => window.removeEventListener('pointermove', onMove);
-  }, []);
-
   const handleDragEnd = (_: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
     if (info.offset.y > 85 || info.velocity.y > 360) {
       onMobileClose();
@@ -191,11 +177,9 @@ export const FeedbackLensPanel: React.FC<FeedbackLensPanelProps> = ({
 
   return (
     <>
-      {/* Desktop Tall Beveled DOM-Locked Liquid Glass Slab */}
-      <aside
-        ref={slabRef}
-        className="hidden lg:block liquid-glass rounded-[26px] p-7 sticky top-8"
-      >
+      {/* Desktop Tall Beveled DOM-Locked WebGL2 Liquid Glass Slab */}
+      <aside className="hidden lg:block overflow-visible rounded-[26px] p-7 sticky top-8">
+        <GlassSurface kind="feedback-slab" />
         <LensBody
           feedbacks={feedbacks}
           onAdd={onAdd}

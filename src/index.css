@@ -1,98 +1,42 @@
 @import "tailwindcss";
 
-@property --prism-angle {
-  syntax: "<angle>";
-  inherits: false;
-  initial-value: 128deg;
-}
-
-@keyframes prism-drift {
-  from {
-    --prism-angle: 128deg;
-  }
-  to {
-    --prism-angle: 488deg;
-  }
-}
-
 :root {
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
-  --page-bg: #eef1f6;
+  /* Clean Pure Studio White (Light Mode) */
+  --page-bg: #f6f8fb;
+  --page-bg-gradient: linear-gradient(180deg, #f4f6fa 0%, #fcfdfe 100%);
   --ink-primary: #0d0e11;
   --ink-secondary: #262a33;
-  --ink-muted: #646b79;
-  --ink-subtle: #969dab;
-  --hairline: rgba(13, 14, 17, 0.09);
-  --chip-active-bg: rgba(13, 14, 17, 0.075);
-  --hover-wash: rgba(13, 14, 17, 0.055);
+  --ink-muted: #6b7280;
+  --ink-subtle: #9ca3af;
+  --hairline: rgba(13, 14, 17, 0.085);
+  --chip-active-bg: rgba(13, 14, 17, 0.07);
+  --hover-wash: rgba(13, 14, 17, 0.05);
   --btn-solid-bg: #0d0e11;
   --btn-solid-ink: #ffffff;
   --check-border: rgba(13, 14, 17, 0.28);
-  --check-bg: rgba(255, 255, 255, 0.45);
+  --check-bg: rgba(255, 255, 255, 0.55);
   --modal-backdrop: rgba(15, 20, 32, 0.18);
-
-  /* Clean Dot-Free Architectural Studio Light (lets clear glass visibly transmit & refract tonal light!) */
-  --ambient-bg:
-    radial-gradient(62% 46% at 16% 12%, rgba(255, 255, 255, 0.98) 0%, rgba(255, 255, 255, 0) 68%),
-    radial-gradient(58% 48% at 86% 24%, rgba(164, 176, 198, 0.34) 0%, rgba(164, 176, 198, 0) 66%),
-    radial-gradient(66% 52% at 24% 84%, rgba(152, 165, 190, 0.3) 0%, rgba(152, 165, 190, 0) 68%),
-    radial-gradient(50% 42% at 82% 86%, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0) 70%),
-    linear-gradient(155deg, #f7f9fc 0%, #e7ecf4 48%, #f4f6fa 100%);
-
-  /* TRUE HIGH-TRANSPARENCY Light-Mode Apple iOS 26 Liquid Glass (14%–40% clear crystal, NOT opaque white!) */
-  --glass-body:
-    radial-gradient(120% 70% at 18% 0%, rgba(255, 255, 255, 0.62) 0%, rgba(255, 255, 255, 0) 56%),
-    linear-gradient(
-      148deg,
-      rgba(255, 255, 255, 0.42) 0%,
-      rgba(255, 255, 255, 0.14) 48%,
-      rgba(244, 248, 255, 0.28) 100%
-    );
-  --glass-pill-body:
-    radial-gradient(110% 80% at 22% 0%, rgba(255, 255, 255, 0.68) 0%, rgba(255, 255, 255, 0) 60%),
-    linear-gradient(
-      155deg,
-      rgba(255, 255, 255, 0.36) 0%,
-      rgba(255, 255, 255, 0.1) 52%,
-      rgba(244, 248, 255, 0.24) 100%
-    );
-  --glass-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.98),
-    inset 0 -1.5px 4px rgba(120, 140, 180, 0.18),
-    inset 1.5px 0 2px rgba(255, 255, 255, 0.72),
-    inset -1.5px 0 3px rgba(155, 165, 210, 0.16),
-    0 0 0 0.75px rgba(20, 30, 54, 0.09),
-    0 20px 48px rgba(15, 23, 42, 0.09),
-    0 4px 12px rgba(15, 23, 42, 0.05);
-  --glass-pill-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 1),
-    inset 0 -1.5px 3px rgba(120, 140, 180, 0.2),
-    0 0 0 0.75px rgba(20, 30, 54, 0.1),
-    0 12px 30px rgba(15, 23, 42, 0.11),
-    0 3px 8px rgba(15, 23, 42, 0.055);
-  --prism-halo-opacity: 0.34;
-  --prism-rim-opacity: 0.62;
-  --prism-halo-blend: normal;
 
   --slab-bg: linear-gradient(
     158deg,
-    rgba(255, 255, 255, 0.68) 0%,
-    rgba(246, 249, 254, 0.52) 50%,
-    rgba(240, 244, 252, 0.64) 100%
+    rgba(255, 255, 255, 0.76) 0%,
+    rgba(248, 250, 254, 0.62) 50%,
+    rgba(243, 246, 252, 0.72) 100%
   );
-  --slab-border: rgba(255, 255, 255, 0.92);
-  --slab-inner-border: rgba(255, 255, 255, 0.7);
+  --slab-border: rgba(255, 255, 255, 0.94);
+  --slab-inner-border: rgba(255, 255, 255, 0.75);
   --slab-shadow:
     inset 0 1.5px 0 rgba(255, 255, 255, 1),
     inset 0 -1.5px 2px rgba(150, 168, 198, 0.28),
     0 0 0 0.75px rgba(15, 23, 42, 0.09),
     0 24px 56px rgba(15, 23, 42, 0.14);
-  --pill-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.62) 0%, rgba(242, 245, 252, 0.36) 100%);
-  --pill-bg-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.85) 0%, rgba(246, 248, 252, 0.6) 100%);
-  --pill-border: rgba(255, 255, 255, 0.9);
+  --pill-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(244, 247, 252, 0.48) 100%);
+  --pill-bg-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(248, 250, 254, 0.72) 100%);
+  --pill-border: rgba(255, 255, 255, 0.92);
   --pill-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 1),
     0 0 0 0.75px rgba(15, 23, 42, 0.09),
@@ -100,73 +44,34 @@
 }
 
 html[data-theme="dark"] {
-  --page-bg: #050508;
+  /* Clean Pure Obsidian Black (Dark Mode) */
+  --page-bg: #060608;
+  --page-bg-gradient: linear-gradient(180deg, #060608 0%, #0b0c10 100%);
   --ink-primary: #ffffff;
   --ink-secondary: rgba(255, 255, 255, 0.86);
-  --ink-muted: rgba(255, 255, 255, 0.56);
-  --ink-subtle: rgba(255, 255, 255, 0.36);
-  --hairline: rgba(255, 255, 255, 0.14);
-  --chip-active-bg: rgba(255, 255, 255, 0.14);
-  --hover-wash: rgba(255, 255, 255, 0.1);
+  --ink-muted: rgba(255, 255, 255, 0.54);
+  --ink-subtle: rgba(255, 255, 255, 0.34);
+  --hairline: rgba(255, 255, 255, 0.13);
+  --chip-active-bg: rgba(255, 255, 255, 0.13);
+  --hover-wash: rgba(255, 255, 255, 0.09);
   --btn-solid-bg: #ffffff;
   --btn-solid-ink: #09090b;
-  --check-border: rgba(255, 255, 255, 0.4);
-  --check-bg: rgba(255, 255, 255, 0.06);
-  --modal-backdrop: rgba(0, 0, 0, 0.52);
-
-  /* Clean Dot-Free Obsidian Studio Moonlight (makes dark glass genuinely translucent & luminous!) */
-  --ambient-bg:
-    radial-gradient(58% 44% at 18% 14%, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 64%),
-    radial-gradient(54% 46% at 84% 26%, rgba(160, 182, 230, 0.13) 0%, rgba(160, 182, 230, 0) 66%),
-    radial-gradient(64% 50% at 28% 84%, rgba(175, 165, 225, 0.11) 0%, rgba(175, 165, 225, 0) 68%),
-    radial-gradient(48% 40% at 84% 84%, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0) 68%),
-    linear-gradient(155deg, #060609 0%, #0b0d14 50%, #050508 100%);
-
-  /* TRUE HIGH-TRANSPARENCY Dark-Mode Apple iOS 26 / Vision Pro Smoked Crystal Glass (3%–12% alpha!) */
-  --glass-body:
-    radial-gradient(115% 68% at 18% 0%, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 54%),
-    linear-gradient(
-      148deg,
-      rgba(255, 255, 255, 0.11) 0%,
-      rgba(255, 255, 255, 0.03) 48%,
-      rgba(255, 255, 255, 0.07) 100%
-    );
-  --glass-pill-body:
-    radial-gradient(110% 80% at 22% 0%, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0) 58%),
-    linear-gradient(
-      155deg,
-      rgba(255, 255, 255, 0.12) 0%,
-      rgba(255, 255, 255, 0.025) 52%,
-      rgba(255, 255, 255, 0.08) 100%
-    );
-  --glass-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.36),
-    inset 0 -1.5px 4px rgba(255, 255, 255, 0.1),
-    inset 1.5px 0 3px rgba(255, 255, 255, 0.2),
-    0 0 0 0.75px rgba(255, 255, 255, 0.14),
-    0 24px 58px rgba(0, 0, 0, 0.62),
-    0 4px 16px rgba(0, 0, 0, 0.44);
-  --glass-pill-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.4),
-    inset 0 -1.5px 3px rgba(255, 255, 255, 0.12),
-    0 0 0 0.75px rgba(255, 255, 255, 0.16),
-    0 16px 38px rgba(0, 0, 0, 0.56);
-  --prism-halo-opacity: 0.26;
-  --prism-rim-opacity: 0.54;
-  --prism-halo-blend: screen;
+  --check-border: rgba(255, 255, 255, 0.38);
+  --check-bg: rgba(255, 255, 255, 0.05);
+  --modal-backdrop: rgba(0, 0, 0, 0.56);
 
   --slab-bg: linear-gradient(
     158deg,
-    rgba(28, 32, 44, 0.62) 0%,
-    rgba(14, 16, 24, 0.48) 50%,
-    rgba(10, 12, 18, 0.6) 100%
+    rgba(28, 32, 44, 0.74) 0%,
+    rgba(14, 16, 24, 0.62) 50%,
+    rgba(10, 12, 18, 0.72) 100%
   );
   --slab-border: rgba(255, 255, 255, 0.24);
   --slab-inner-border: rgba(255, 255, 255, 0.12);
   --slab-shadow:
     inset 0 1.5px 0 rgba(255, 255, 255, 0.34),
     inset 0 -1.5px 2px rgba(0, 0, 0, 0.4),
-    0 24px 56px rgba(0, 0, 0, 0.6);
+    0 24px 56px rgba(0, 0, 0, 0.62);
   --pill-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.04) 100%);
   --pill-bg-hover: linear-gradient(180deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.09) 100%);
   --pill-border: rgba(255, 255, 255, 0.26);
@@ -182,7 +87,7 @@ html[data-theme="dark"] {
 
 html {
   min-height: 100%;
-  background: var(--page-bg);
+  background-color: var(--page-bg);
 }
 
 body {
@@ -190,13 +95,15 @@ body {
   padding: 0;
   padding-top: env(safe-area-inset-top);
   padding-bottom: env(safe-area-inset-bottom);
-  min-height: 100%;
+  min-height: 100vh;
   background-color: var(--page-bg);
+  background-image: var(--page-bg-gradient);
+  background-attachment: fixed;
   color: var(--ink-primary);
   overflow-x: hidden;
   font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
   scrollbar-width: none;
-  transition: background-color 320ms var(--ease-out), color 280ms var(--ease-out);
+  transition: background-color 300ms var(--ease-out), color 260ms var(--ease-out);
 }
 
 html::-webkit-scrollbar,
@@ -204,32 +111,29 @@ body::-webkit-scrollbar {
   display: none;
 }
 
-/* Fixed dot-free architectural ambient studio light layer (gives real glass depth on scroll!) */
-.ambient-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background: var(--ambient-bg);
-  transition: opacity 320ms var(--ease-out);
-}
-
-/* Subtle diagonal glass-catching studio ribbon (ultra-clean, zero dots, purely tonal light!) */
-.ambient-backdrop::after {
-  content: "";
+/* ============================================================================
+ * DOM-LOCKED WEBGL2 3D REFRACTIVE LIQUID GLASS LAYERS (0.000px Scroll Drift!)
+ * Lives directly inside each glass card/pill so iOS Safari scrolls text + glass
+ * together as one native GPU compositor layer at 120Hz.
+ * ============================================================================ */
+.glass-backdrop-layer {
   position: absolute;
-  inset: -15%;
-  background:
-    radial-gradient(42% 24% at 52% 28%, rgba(255, 255, 255, 0.55) 0%, transparent 72%),
-    radial-gradient(38% 28% at 62% 66%, rgba(130, 148, 182, 0.16) 0%, transparent 72%);
-  transform: rotate(-8deg);
+  inset: 0;
+  border-radius: inherit;
+  backdrop-filter: blur(14px) saturate(185%);
+  -webkit-backdrop-filter: blur(14px) saturate(185%);
   pointer-events: none;
+  z-index: 0;
 }
 
-html[data-theme="dark"] .ambient-backdrop::after {
-  background:
-    radial-gradient(44% 26% at 52% 26%, rgba(255, 255, 255, 0.08) 0%, transparent 72%),
-    radial-gradient(40% 28% at 62% 68%, rgba(150, 175, 235, 0.09) 0%, transparent 72%);
+.glass-webgl-layer {
+  position: absolute;
+  top: -28px;
+  left: -28px;
+  width: calc(100% + 56px);
+  height: calc(100% + 56px);
+  pointer-events: none;
+  z-index: 1;
 }
 
 .korean-display {
@@ -276,98 +180,6 @@ textarea::placeholder {
 
 .tactile-subtle:active {
   transform: scale(0.985);
-}
-
-/* ============================================================================
- * TRUE TRANSPARENT DOM-LOCKED iOS 26 LIQUID GLASS (Zero Scroll Drift!)
- * Low-opacity crystal body + real backdrop-filter + wet specular reflection
- * + refined thin-film rainbow prism rim hugging the glass edges.
- * ============================================================================ */
-.liquid-glass {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  background: var(--glass-body);
-  backdrop-filter: blur(22px) saturate(190%);
-  -webkit-backdrop-filter: blur(22px) saturate(190%);
-  box-shadow: var(--glass-shadow);
-  transition: background 320ms var(--ease-out), box-shadow 320ms var(--ease-out), transform 180ms var(--ease-out);
-}
-
-/* Delicate feathered thin-film iridescent bevel glow (subtle, never opaque frame!) */
-.liquid-glass::before {
-  content: "";
-  position: absolute;
-  inset: -2px;
-  border-radius: inherit;
-  padding: 12px;
-  background: conic-gradient(
-    from var(--prism-angle),
-    #6ce0ff 0deg,
-    #9ef5d4 68deg,
-    #ffe399 138deg,
-    #ff9ad6 212deg,
-    #b394ff 288deg,
-    #6ce0ff 360deg
-  );
-  -webkit-mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  mask-composite: exclude;
-  filter: blur(11px);
-  opacity: var(--prism-halo-opacity);
-  mix-blend-mode: var(--prism-halo-blend);
-  pointer-events: none;
-  z-index: 1;
-  animation: prism-drift 20s linear infinite;
-}
-
-/* Crisp wet specular cut-crystal rim with delicate spectral iridescence */
-.liquid-glass::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1.5px;
-  background: conic-gradient(
-    from calc(var(--prism-angle) + 22deg),
-    rgba(255, 255, 255, 0.98) 0deg,
-    rgba(116, 224, 255, 0.85) 56deg,
-    rgba(255, 255, 255, 0.92) 115deg,
-    rgba(255, 224, 152, 0.8) 178deg,
-    rgba(255, 160, 218, 0.86) 244deg,
-    rgba(176, 150, 255, 0.86) 304deg,
-    rgba(255, 255, 255, 0.98) 360deg
-  );
-  -webkit-mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  mask-composite: exclude;
-  opacity: var(--prism-rim-opacity);
-  pointer-events: none;
-  z-index: 2;
-  animation: prism-drift 20s linear infinite;
-}
-
-/* Ultra-Clear Floating Liquid Glass Pill / Orb (text clearly refracts & frosts behind on scroll!) */
-.liquid-glass-pill {
-  background: var(--glass-pill-body);
-  box-shadow: var(--glass-pill-shadow);
-  backdrop-filter: blur(12px) saturate(200%);
-  -webkit-backdrop-filter: blur(12px) saturate(200%);
-}
-
-.liquid-glass-pill::before {
-  padding: 8px;
-  filter: blur(7px);
 }
 
 /* Crystal Glass Slab (Mobile Bottom Sheet & ⌘K Search Overlay) */

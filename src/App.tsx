@@ -2,7 +2,12 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Check, Link2, Plus, Trash2 } from 'lucide-react';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import type { AppView, IdeaNote, NoteCategory } from './types';
-import type { ThemeMode } from './components/PureDotGlassStage';
+import {
+  GlassSurface,
+  PureDotGlassStage,
+  liquidGlassEngine,
+  type ThemeMode,
+} from './components/PureDotGlassStage';
 import { KineticGlassHeader } from './components/KineticGlassHeader';
 import { FeedbackLensPanel } from './components/FeedbackLensPanel';
 import { SearchOverlay } from './components/SearchOverlay';
@@ -180,6 +185,7 @@ export default function App() {
 
   const pulse = useCallback((amount = 0.65) => {
     impulseRef.current = Math.min(2.2, impulseRef.current + amount);
+    liquidGlassEngine.pulse(amount);
   }, []);
 
   useEffect(() => {
@@ -442,7 +448,11 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <div className="min-h-screen w-full relative text-[var(--ink-primary)] flex flex-col">
         {/* CLEAN DOT-FREE ARCHITECTURAL AMBIENT LIGHT (lets transparent glass truly glow & refract!) */}
-        <div aria-hidden="true" className="ambient-backdrop" />
+        {/* Shared DOM-Locked WebGL2 3D Refractive Liquid Glass Controller (0px Scroll Drift!) */}
+        <PureDotGlassStage
+          theme={theme}
+          motionKey={`${view}-${activeNote?.id ?? 'none'}`}
+        />
 
         {/* TOP PURE TRANSPARENT HEADER WITH 1-TAP LIGHT / DARK THEME SWITCH */}
         <KineticGlassHeader
@@ -559,8 +569,9 @@ export default function App() {
                             setView('editor');
                             pulse(0.75);
                           }}
-                          className="archive-row liquid-glass rounded-[18px] group px-5 sm:px-6 py-5 flex items-center justify-between gap-4 cursor-pointer"
+                          className="archive-row relative overflow-visible rounded-[18px] group px-5 sm:px-6 py-5 flex items-center justify-between gap-4 cursor-pointer"
                         >
+                          <GlassSurface kind="archive-row" />
                           <div className="relative z-10 flex items-center gap-5 sm:gap-7 min-w-0">
                             <span className="font-mono text-[14px] text-[var(--ink-muted)] shrink-0">
                               {String(n.number).padStart(2, '0')}
@@ -621,8 +632,9 @@ export default function App() {
                           : 'grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_336px] gap-8 lg:gap-12 items-start'
                       }
                     >
-                      {/* LEFT DOM-LOCKED LIQUID GLASS EDITORIAL SLAB (Zero Scroll Drift!) */}
-                      <article className="liquid-glass rounded-[26px] p-6 sm:p-8 min-w-0">
+                      {/* LEFT DOM-LOCKED WEBGL2 3D LIQUID GLASS EDITORIAL SLAB (Zero Scroll Drift!) */}
+                      <article className="relative overflow-visible rounded-[26px] p-6 sm:p-8 min-w-0">
+                        <GlassSurface kind="editor-slab" />
                         <div className="relative z-10">
                           {/* Title + Sliding Minimal Inline Category Tags */}
                           <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
@@ -876,14 +888,15 @@ export default function App() {
           )}
         </main>
 
-        {/* Mobile Floating Transparent Liquid Glass Feedback Lens Pill (true viewport-fixed!) */}
+        {/* Mobile Floating WebGL2 3D Liquid Glass Feedback Lens Pill (true viewport-fixed!) */}
         {!loading && !isArchive && !isFocus && activeNote && (
           <div className="lg:hidden fixed bottom-5 right-5 z-30 flex items-center gap-2">
             <button
               type="button"
               onClick={() => setMobileFeedbackOpen(true)}
-              className="tactile liquid-glass liquid-glass-pill px-4 py-2.5 rounded-full text-[13px] font-semibold text-[var(--ink-primary)] flex items-center gap-2 cursor-pointer"
+              className="relative overflow-visible tactile px-4 py-2.5 rounded-full text-[13px] font-semibold text-[var(--ink-primary)] flex items-center gap-2 cursor-pointer"
             >
+              <GlassSurface kind="mobile-pill" />
               <span className="relative z-10">피드백 렌즈</span>
               <span className="relative z-10 font-mono text-[12px] text-[var(--ink-muted)]">
                 {activeNote.feedbacks.length}
