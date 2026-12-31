@@ -1,0 +1,24 @@
+{
+  "name": "NOTE 04 — 아이디어 노트",
+  "short_name": "NOTE 04",
+  "description": "현대적인 3D 도트 파동과 iOS 26 Liquid Glass가 적용된 미니멀 아이디어 노트",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F6F8FB",
+  "theme_color": "#F2F4F8",
+  "lang": "ko",
+  "icons": [
+    {
+      "src": "./apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

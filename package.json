@@ -1,0 +1,33 @@
+{
+  "name": "note04-liquid-glass",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "@ionic/react": "^9.1.2",
+    "express": "^5.1.0",
+    "framer-motion": "^12.15.0",
+    "framework7": "^9.4.0",
+    "framework7-react": "^9.4.0",
+    "ionicons": "^8.1.1",
+    "konsta": "^5.6.0",
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.8",
+    "@types/react": "^19.1.5",
+    "@types/react-dom": "^19.1.5",
+    "@vitejs/plugin-react": "^4.5.1",
+    "tailwindcss": "^4.1.8",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5"
+  }
+}

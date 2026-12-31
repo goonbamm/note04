@@ -1,0 +1,853 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Check, Link2, Plus, Trash2 } from 'lucide-react';
+import { AnimatePresence, motion } from 'framer-motion';
+import type { AppView, IdeaNote, NoteCategory } from './types';
+import { PureDotGlassStage } from './components/PureDotGlassStage';
+import { KineticGlassHeader } from './components/KineticGlassHeader';
+import { FeedbackLensPanel } from './components/FeedbackLensPanel';
+import { SearchOverlay } from './components/SearchOverlay';
+
+const CATEGORIES: NoteCategory[] = ['기획', '방향성', '피드백', '메모'];
+const STORAGE_KEY = 'note04_concept4_v3';
+
+const SEED_NOTES: IdeaNote[] = [
+  {
+    id: 'note-4',
+    number: 4,
+    date: '12.29',
+    category: '기획',
+    tags: ['기획', '방향성'],
+    title: '핵심 기획 초안 — 스스로 설계하기',
+    sections: [
+      {
+        id: 'sec-4-1',
+        heading: '방향의 기준점 세우기',
+        body: '목표를 구체화하고 본질적인 가치에 집중하기. AI에게 실행을 맡기기 전에, 내가 세우고 싶은 기획의 뼈대와 감각의 기준점을 순백의 페이지 위에 먼저 또렷하게 정리한다.',
+      },
+      {
+        id: 'sec-4-2',
+        heading: '불필요한 기능 덜어내기',
+        body: '과도한 요소를 배제하고 핵심 경험에만 집중하기. 복잡한 툴바와 시각적 소음을 걷어내고, 여백과 살아 있는 타이포그래피만으로 생각의 해상도를 높인다.',
+      },
+    ],
+    feedbacks: [
+      { id: 'fb-4-1', text: '핵심 가치와 우선순위 정의', done: true },
+      { id: 'fb-4-2', text: '불필요한 인터랙션 최소화', done: false },
+      { id: 'fb-4-3', text: '직관적이고 명확한 흐름 유지', done: false },
+      { id: 'fb-4-4', text: '지속 가능한 설계 구조 검토', done: false },
+    ],
+    updatedAt: Date.now(),
+  },
+  {
+    id: 'note-3',
+    number: 3,
+    date: '12.27',
+    category: '방향성',
+    tags: ['방향성'],
+    title: 'AI 의존을 줄이는 설계 루틴',
+    sections: [
+      {
+        id: 'sec-3-1',
+        heading: '첫 15분은 백지에서 출발하기',
+        body: '프롬프트를 열기 전, 내 머릿속의 1차 가설 세 줄을 먼저 이 노트에 적는다. 거친 문장이어도 스스로 세운 기준이 있어야 피드백의 해상도가 높아진다.',
+      },
+      {
+        id: 'sec-3-2',
+        heading: '한 문장 방향성으로 압축하기',
+        body: '흩어진 영감을 핵심 방향 1문장과 스스로 던지는 반론 2개로 압축해 두면 실행 단계에서 흔들리지 않는다.',
+      },
+    ],
+    feedbacks: [
+      { id: 'fb-3-1', text: '초안과 피드백을 한 시야에서 비교하기', done: true },
+      { id: 'fb-3-2', text: '주간 아카이브 회고 루틴 점검', done: false },
+    ],
+    updatedAt: Date.now() - 86400000 * 2,
+  },
+  {
+    id: 'note-2',
+    number: 2,
+    date: '12.24',
+    category: '피드백',
+    tags: ['피드백'],
+    title: '온보딩 흐름 사용자 피드백',
+    sections: [
+      {
+        id: 'sec-2-1',
+        heading: '첫인상에서 느껴지는 미감의 기준',
+        body: '기존 메모 앱과 가장 크게 갈리는 지점은 기능 개수가 아니라 타이포그래피와 여백, 그리고 과하지 않게 살아 있는 유리 질감의 절제다.',
+      },
+    ],
+    feedbacks: [{ id: 'fb-2-1', text: '진입 후 3초 안에 바로 타이핑 가능할 것', done: true }],
+    updatedAt: Date.now() - 86400000 * 5,
+  },
+  {
+    id: 'note-1',
+    number: 1,
+    date: '12.19',
+    category: '메모',
+    tags: ['메모'],
+    title: '좋은 도구의 미학에 대하여',
+    sections: [
+      {
+        id: 'sec-1-1',
+        heading: '디자이너 포트폴리오 같은 기록 공간',
+        body: '매일 열어보는 도구가 아름다우면 생각을 적는 행위 자체가 즐거워진다. 쌓여가는 메모가 정교하게 큐레이션된 내 생각의 아카이브로 남아야 한다.',
+      },
+    ],
+    feedbacks: [{ id: 'fb-1-1', text: '번호 체계(01, 02, 03) 자동 증가 유지', done: true }],
+    updatedAt: Date.now() - 86400000 * 10,
+  },
+];
+
+function readLocalNotes(): IdeaNote[] {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return SEED_NOTES;
+}
+
+function writeLocalNotes(list: IdeaNote[]) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function formatToday(): string {
+  const d = new Date();
+  return `${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function autoResize(el: HTMLTextAreaElement | null) {
+  if (!el) return;
+  el.style.height = 'auto';
+  el.style.height = `${el.scrollHeight}px`;
+}
+
+function buildMarkdown(note: IdeaNote): string {
+  const num = String(note.number).padStart(2, '0');
+  const body = note.sections
+    .map((s, i) => `## ${String(i + 1).padStart(2, '0')} / ${s.heading}\n\n${s.body}`)
+    .join('\n\n');
+  const fb =
+    note.feedbacks.length > 0
+      ? `\n\n---\n\n### 피드백 렌즈\n\n` +
+        note.feedbacks
+          .map((f) => `- [${f.done ? 'x' : ' '}] ${f.quote ? `“${f.quote}” — ` : ''}${f.text}`)
+          .join('\n')
+      : '';
+  return `# ${num}. ${note.title}\n\n> ${note.date} · ${note.category}\n\n${body}${fb}\n`;
+}
+
+export default function App() {
+  const [notes, setNotes] = useState<IdeaNote[]>([]);
+  const [activeNoteId, setActiveNoteId] = useState<string>('');
+  const [loading, setLoading] = useState(true);
+  const [saveState, setSaveState] = useState<'saved' | 'saving'>('saved');
+  const useApiRef = useRef(false);
+
+  const [view, setView] = useState<AppView>('editor');
+  const [filter, setFilter] = useState<'전체' | NoteCategory>('전체');
+  const [sortOrder, setSortOrder] = useState<'newest' | 'oldest'>('newest');
+  const [quickTitle, setQuickTitle] = useState('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [mobileFeedbackOpen, setMobileFeedbackOpen] = useState(false);
+  const [copiedToast, setCopiedToast] = useState(false);
+  const [selectedQuote, setSelectedQuote] = useState('');
+  const [activeSectionId, setActiveSectionId] = useState<string | null>(null);
+
+  const impulseRef = useRef(0);
+  const saveTimerRef = useRef<number | null>(null);
+
+  const pulse = useCallback((amount = 0.65) => {
+    impulseRef.current = Math.min(2.2, impulseRef.current + amount);
+  }, []);
+
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      try {
+        const isLocalServer =
+          window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+        if (isLocalServer && window.location.protocol.startsWith('http')) {
+          const res = await fetch('/api/notes');
+          if (res.ok) {
+            const data = await res.json();
+            if (mounted && Array.isArray(data.notes) && data.notes.length > 0) {
+              useApiRef.current = true;
+              setNotes(data.notes);
+              setActiveNoteId(data.notes[0].id);
+              setLoading(false);
+              return;
+            }
+          }
+        }
+      } catch {
+        // fallback to localStorage
+      }
+      if (mounted) {
+        useApiRef.current = false;
+        const local = readLocalNotes();
+        setNotes(local);
+        if (local[0]) setActiveNoteId(local[0].id);
+        setLoading(false);
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((prev) => !prev);
+      }
+      if (e.key === 'Escape') {
+        setSearchOpen(false);
+        setMobileFeedbackOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  useEffect(() => {
+    const onSelection = () => {
+      const txt = (window.getSelection()?.toString() || '').trim();
+      setSelectedQuote(txt.length >= 2 && txt.length <= 120 ? txt : '');
+    };
+    document.addEventListener('selectionchange', onSelection);
+    return () => document.removeEventListener('selectionchange', onSelection);
+  }, []);
+
+  useEffect(() => {
+    const onResize = () => {
+      document.querySelectorAll<HTMLTextAreaElement>('textarea.paper-textarea').forEach(autoResize);
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  const activeNote = useMemo(
+    () => notes.find((n) => n.id === activeNoteId) || notes[0] || null,
+    [notes, activeNoteId]
+  );
+
+  const persistNote = useCallback((updated: IdeaNote, allNotes: IdeaNote[]) => {
+    setSaveState('saving');
+    if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = window.setTimeout(async () => {
+      if (!useApiRef.current) {
+        writeLocalNotes(allNotes);
+        setSaveState('saved');
+        return;
+      }
+      try {
+        await fetch(`/api/notes/${encodeURIComponent(updated.id)}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(updated),
+        });
+      } catch {
+        writeLocalNotes(allNotes);
+      } finally {
+        setSaveState('saved');
+      }
+    }, 320);
+  }, []);
+
+  const updateActiveNote = useCallback(
+    (updater: (note: IdeaNote) => IdeaNote) => {
+      if (!activeNote) return;
+      pulse(0.32);
+      const nextNote = { ...updater(activeNote), updatedAt: Date.now() };
+      setNotes((prev) => {
+        const nextList = prev.map((n) => (n.id === nextNote.id ? nextNote : n));
+        persistNote(nextNote, nextList);
+        return nextList;
+      });
+    },
+    [activeNote, persistNote, pulse]
+  );
+
+  const createNote = async (titleInput?: string, category: NoteCategory = '기획') => {
+    pulse(1.0);
+    const title = titleInput?.trim() || '새로운 아이디어 초안';
+    if (useApiRef.current) {
+      try {
+        const res = await fetch('/api/notes', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title, category }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.note) {
+            setNotes((prev) => [data.note, ...prev]);
+            setActiveNoteId(data.note.id);
+            setView('editor');
+            return;
+          }
+        }
+      } catch {
+        // fall through
+      }
+    }
+    const maxNum = notes.reduce((acc, n) => Math.max(acc, n.number || 0), 0);
+    const newNote: IdeaNote = {
+      id: `note-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      number: maxNum + 1,
+      date: formatToday(),
+      category,
+      tags: [category],
+      title,
+      sections: [
+        { id: `sec-${Date.now()}-1`, heading: '핵심 가설', body: '' },
+        { id: `sec-${Date.now()}-2`, heading: '방향성 메모', body: '' },
+      ],
+      feedbacks: [],
+      updatedAt: Date.now(),
+    };
+    setNotes((prev) => {
+      const nextList = [newNote, ...prev];
+      writeLocalNotes(nextList);
+      return nextList;
+    });
+    setActiveNoteId(newNote.id);
+    setView('editor');
+  };
+
+  const deleteNote = async (id: string) => {
+    if (notes.length <= 1) return;
+    pulse(0.7);
+    if (useApiRef.current) {
+      try {
+        await fetch(`/api/notes/${encodeURIComponent(id)}`, { method: 'DELETE' });
+      } catch {
+        // continue
+      }
+    }
+    setNotes((prev) => {
+      const filtered = prev.filter((n) => n.id !== id);
+      writeLocalNotes(filtered);
+      if (activeNoteId === id && filtered[0]) setActiveNoteId(filtered[0].id);
+      return filtered;
+    });
+  };
+
+  const handleCopyMarkdown = async () => {
+    if (!activeNote) return;
+    const md = buildMarkdown(activeNote);
+    try {
+      await navigator.clipboard.writeText(md);
+      setCopiedToast(true);
+      setTimeout(() => setCopiedToast(false), 1600);
+    } catch {
+      const blob = new Blob([md], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `NOTE_${String(activeNote.number).padStart(2, '0')}.md`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+  };
+
+  const handleQuickSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const t = quickTitle.trim();
+    if (!t) return;
+    setQuickTitle('');
+    await createNote(t, filter === '전체' ? '기획' : filter);
+  };
+
+  const handleSendQuoteToFeedback = () => {
+    if (!selectedQuote) return;
+    const q = selectedQuote;
+    updateActiveNote((n) => ({
+      ...n,
+      feedbacks: [
+        {
+          id: `fb-${Date.now()}`,
+          text: '이 방향이 핵심 목적에 맞는지 재검토',
+          quote: q,
+          done: false,
+        },
+        ...n.feedbacks,
+      ],
+    }));
+    setSelectedQuote('');
+    window.getSelection()?.removeAllRanges();
+    if (window.innerWidth < 1024) setMobileFeedbackOpen(true);
+  };
+
+  const filteredNotes = useMemo(() => {
+    const base = filter === '전체' ? [...notes] : notes.filter((n) => n.category === filter);
+    base.sort((a, b) => (sortOrder === 'newest' ? b.number - a.number : a.number - b.number));
+    return base;
+  }, [notes, filter, sortOrder]);
+
+  const charCount = useMemo(() => {
+    if (!activeNote) return 0;
+    return (
+      activeNote.title + activeNote.sections.map((s) => s.heading + s.body).join('')
+    ).replace(/\s+/g, '').length;
+  }, [activeNote]);
+
+  const isFocus = view === 'focus';
+  const isArchive = view === 'archive';
+
+  return (
+    <div className="min-h-screen w-full relative bg-[#F6F8FB] text-[#0d0e11] flex flex-col">
+      {/* UNIFIED FULL-VIEWPORT OPTICAL WHITE + 3D INK DOT-WAVE + LIGHT-MODE iOS 26 LIQUID GLASS */}
+      <PureDotGlassStage view={view} impulseRef={impulseRef} />
+
+      {/* TOP PURE TRANSPARENT HEADER OVER THE UNIFIED WHITE 3D DOT-WAVE */}
+      <KineticGlassHeader
+        view={view}
+        notes={notes}
+        activeNote={activeNote}
+        quickTitle={quickTitle}
+        onQuickTitleChange={(v) => {
+          setQuickTitle(v);
+          pulse(0.18);
+        }}
+        onQuickSubmit={handleQuickSubmit}
+        onSelectNote={(id) => {
+          setActiveNoteId(id);
+          setView('editor');
+          pulse(0.7);
+        }}
+        onToggleArchive={() => {
+          setView(isArchive ? 'editor' : 'archive');
+          pulse(0.75);
+        }}
+        onOpenSearch={() => setSearchOpen(true)}
+        onCreateNote={() => createNote()}
+        onExitFocus={() => {
+          setView('editor');
+          pulse(0.7);
+        }}
+      />
+
+      {/* PURE TRANSPARENT EDITORIAL STAGE — CRYSTAL LIQUID GLASS ON BRIGHT WHITE STUDIO CANVAS */}
+      <main className="relative z-10 flex-1 w-full bg-transparent">
+        {loading ? (
+          <div className="max-w-[1200px] mx-auto px-6 sm:px-14 py-20 text-sm text-[#7c8391]">
+            불러오는 중...
+          </div>
+        ) : isArchive ? (
+          /* ================= ARCHIVE HOME ================= */
+          <motion.section
+            key="archive"
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.24 }}
+            className="max-w-[1200px] mx-auto px-6 sm:px-14 pt-4 sm:pt-6 pb-20"
+          >
+            {/* Editorial Filter Tabs + Sort */}
+            <div className="flex items-center justify-between gap-4 border-b border-black/10 glass-ink">
+              <div className="flex items-center gap-6 sm:gap-8 overflow-x-auto no-scrollbar">
+                {(['전체', ...CATEGORIES] as const).map((cat) => {
+                  const active = filter === cat;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => {
+                        setFilter(cat);
+                        pulse(0.35);
+                      }}
+                      className={`pb-3.5 text-[15px] whitespace-nowrap transition relative cursor-pointer ${
+                        active
+                          ? 'text-[#0d0e11] font-bold'
+                          : 'text-[#666d7a] hover:text-[#0d0e11] font-normal'
+                      }`}
+                    >
+                      {cat}
+                      {active && (
+                        <motion.span
+                          layoutId="archiveTabUnderline"
+                          className="absolute left-0 right-0 bottom-0 h-[2px] bg-[#0d0e11]"
+                        />
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setSortOrder((s) => (s === 'newest' ? 'oldest' : 'newest'))}
+                className="pb-3.5 text-[13.5px] text-[#666d7a] hover:text-[#0d0e11] whitespace-nowrap transition cursor-pointer"
+              >
+                {sortOrder === 'newest' ? '최신순 ⌄' : '오래된순 ⌃'}
+              </button>
+            </div>
+
+            {/* Swiss Typographic Portfolio Index — Floating Clear Crystal Rows */}
+            <div className="mt-6 space-y-3">
+              {filteredNotes.length === 0 ? (
+                <div className="py-16 text-center text-[14.5px] text-[#7c8391] glass-ink">
+                  이 분류에 기록된 아이디어가 없습니다. 상단 입력창에서 바로 시작해 보세요.
+                </div>
+              ) : (
+                filteredNotes.map((n) => {
+                  const isCurrent = n.id === activeNote?.id;
+                  return (
+                    <div
+                      key={n.id}
+                      data-glass-lens={isCurrent ? 'archive-row-active' : 'archive-row'}
+                      onClick={() => {
+                        setActiveNoteId(n.id);
+                        setView('editor');
+                        pulse(0.7);
+                      }}
+                      className="archive-row gpu-glass-shell rounded-[18px] group px-5 sm:px-6 py-5 flex items-center justify-between gap-4 cursor-pointer"
+                    >
+                      <div className="relative z-10 glass-ink flex items-center gap-5 sm:gap-7 min-w-0">
+                        <span className="font-mono text-[14px] text-[#7c8391] shrink-0">
+                          {String(n.number).padStart(2, '0')}
+                        </span>
+                        <div className="text-[17px] sm:text-[18.5px] font-semibold text-[#0d0e11] truncate korean-display">
+                          {n.title}
+                        </div>
+                      </div>
+
+                      <div className="relative z-10 glass-ink flex items-center gap-4 shrink-0 text-right">
+                        <div className="flex flex-col items-end">
+                          <div className="flex items-center gap-3 text-[13.5px] text-[#4c525f]">
+                            <span>[{n.category}]</span>
+                            <span className="font-mono text-[#6a707d]">{n.date}</span>
+                          </div>
+                          {n.feedbacks.length > 0 && (
+                            <span className="text-[11.5px] text-[#808795] mt-0.5">
+                              피드백 {n.feedbacks.length}
+                            </span>
+                          )}
+                        </div>
+                        {notes.length > 1 && (
+                          <button
+                            type="button"
+                            aria-label="노트 삭제"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              deleteNote(n.id);
+                            }}
+                            className="opacity-0 group-hover:opacity-55 hover:!opacity-100 p-1.5 text-[#4e5461] transition cursor-pointer"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+          </motion.section>
+        ) : (
+          /* ================= EDITOR & FOCUS VIEW ================= */
+          activeNote && (
+            <motion.section
+              key={activeNote.id}
+              initial={{ opacity: 0, y: 5 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.22 }}
+              className={`max-w-[1200px] mx-auto px-6 sm:px-14 pt-2 sm:pt-4 pb-24 sm:pb-12 ${
+                isFocus ? 'max-w-[780px]' : ''
+              }`}
+            >
+              <div
+                className={
+                  isFocus
+                    ? 'block'
+                    : 'grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_336px] gap-8 lg:gap-12 items-start'
+                }
+              >
+                {/* LEFT CRYSTAL LIQUID GLASS EDITORIAL SLAB */}
+                <article
+                  data-glass-lens="editor-slab"
+                  onPointerMove={(e) => {
+                    const r = e.currentTarget.getBoundingClientRect();
+                    if (!r.width) return;
+                    e.currentTarget.style.setProperty(
+                      '--gx',
+                      `${(((e.clientX - r.left) / r.width) * 100).toFixed(1)}%`
+                    );
+                    e.currentTarget.style.setProperty(
+                      '--gy',
+                      `${(((e.clientY - r.top) / r.height) * 100).toFixed(1)}%`
+                    );
+                  }}
+                  className="gpu-glass-shell rounded-[26px] p-6 sm:p-8 min-w-0"
+                >
+                  <div className="relative z-10 glass-ink">
+                    {/* Title + Minimal Inline Category Tags */}
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
+                      <input
+                        value={activeNote.title}
+                        onChange={(e) =>
+                          updateActiveNote((n) => ({ ...n, title: e.target.value }))
+                        }
+                        placeholder="아이디어 제목을 입력하세요"
+                        className="korean-display flex-1 min-w-0 text-[21px] sm:text-[32px] font-bold text-[#0d0e11] placeholder-[#adb3bf] bg-transparent focus:outline-none"
+                      />
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {CATEGORIES.map((cat) => {
+                          const selected = activeNote.category === cat;
+                          return (
+                            <button
+                              key={cat}
+                              type="button"
+                              onClick={() =>
+                                updateActiveNote((n) => ({
+                                  ...n,
+                                  category: cat,
+                                  tags: [cat],
+                                }))
+                              }
+                              className={`text-[12px] px-2.5 py-1 rounded-[7px] transition cursor-pointer ${
+                                selected
+                                  ? 'bg-black/[0.075] text-[#0d0e11] font-semibold'
+                                  : 'text-[#7c8391] hover:text-[#0d0e11]'
+                              }`}
+                            >
+                              {cat}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    {/* Razor-Thin Editorial Hairline */}
+                    <div className="mt-5 mb-8 h-[1px] w-full bg-black/[0.09]" />
+
+                    {/* Numbered Thought Blocks (01 / Heading + Open Borderless Prose) */}
+                    <div className="space-y-8">
+                      {activeNote.sections.map((sec, idx) => {
+                        const showFloatingBar =
+                          selectedQuote.length > 0 && activeSectionId === sec.id;
+                        return (
+                          <div key={sec.id} className="group relative">
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-2 mb-2.5">
+                              <span className="font-mono text-[19px] sm:text-[21px] font-bold text-[#0d0e11] tracking-tight">
+                                {String(idx + 1).padStart(2, '0')}
+                              </span>
+                              <span className="text-[19px] sm:text-[21px] font-light text-black/25 select-none">
+                                /
+                              </span>
+                              <input
+                                value={sec.heading}
+                                onFocus={() => setActiveSectionId(sec.id)}
+                                onChange={(e) =>
+                                  updateActiveNote((n) => ({
+                                    ...n,
+                                    sections: n.sections.map((s) =>
+                                      s.id === sec.id ? { ...s, heading: e.target.value } : s
+                                    ),
+                                  }))
+                                }
+                                placeholder="생각의 핵심 소제목"
+                                className="flex-1 min-w-[180px] text-[19px] sm:text-[21px] font-bold tracking-[-0.025em] text-[#0d0e11] placeholder-[#aeb4c0] bg-transparent focus:outline-none"
+                              />
+
+                              {/* Selection Floating Crystal Micro-Toolbar */}
+                              <AnimatePresence>
+                                {showFloatingBar && (
+                                  <motion.div
+                                    initial={{ opacity: 0, y: 4, scale: 0.96 }}
+                                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                                    exit={{ opacity: 0, y: 4, scale: 0.96 }}
+                                    className="crystal-pill rounded-full px-2.5 py-1 flex items-center gap-1 text-[12.5px] text-[#0d0e11]"
+                                  >
+                                    <button
+                                      type="button"
+                                      onMouseDown={(e) => {
+                                        e.preventDefault();
+                                        handleSendQuoteToFeedback();
+                                      }}
+                                      className="px-2 py-0.5 rounded-full hover:bg-black/[0.05] font-medium flex items-center gap-1.5 cursor-pointer"
+                                    >
+                                      <Link2 className="w-3.5 h-3.5" />
+                                      <span>피드백 연결</span>
+                                    </button>
+                                  </motion.div>
+                                )}
+                              </AnimatePresence>
+
+                              {activeNote.sections.length > 1 && (
+                                <button
+                                  type="button"
+                                  aria-label="섹션 삭제"
+                                  onClick={() =>
+                                    updateActiveNote((n) => ({
+                                      ...n,
+                                      sections: n.sections.filter((s) => s.id !== sec.id),
+                                    }))
+                                  }
+                                  className="opacity-0 group-hover:opacity-45 hover:!opacity-100 p-1 text-[#505663] transition cursor-pointer"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </div>
+
+                            <textarea
+                              ref={autoResize}
+                              rows={2}
+                              value={sec.body}
+                              onFocus={() => setActiveSectionId(sec.id)}
+                              onChange={(e) => {
+                                autoResize(e.target);
+                                updateActiveNote((n) => ({
+                                  ...n,
+                                  sections: n.sections.map((s) =>
+                                    s.id === sec.id ? { ...s, body: e.target.value } : s
+                                  ),
+                                }));
+                              }}
+                              placeholder="여기에 생각의 흐름을 적어보세요..."
+                              className="paper-textarea korean-body text-[15.5px] text-[#282c35] placeholder-[#9da4b2] pl-[42px] sm:pl-[48px]"
+                            />
+                          </div>
+                        );
+                      })}
+
+                      {/* Subtle Add Section Trigger */}
+                      <div className="pl-[42px] sm:pl-[48px] pt-1">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateActiveNote((n) => ({
+                              ...n,
+                              sections: [
+                                ...n.sections,
+                                { id: `sec-${Date.now()}`, heading: '새로운 생각 단계', body: '' },
+                              ],
+                            }))
+                          }
+                          className="text-[13px] text-[#6d7482] hover:text-[#0d0e11] inline-flex items-center gap-1 transition cursor-pointer"
+                        >
+                          <Plus className="w-3.5 h-3.5" />
+                          <span>섹션 추가</span>
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Whisper-Quiet Editorial Footer */}
+                    <div className="mt-8 sm:mt-12 pt-3 pr-32 lg:pr-0 flex flex-wrap items-center justify-between gap-4 text-[13px] text-[#6d7482]">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span>{saveState === 'saving' ? '저장 중...' : '저장됨'}</span>
+                        <span>·</span>
+                        <span className="font-mono">{charCount}자</span>
+                        <span>·</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setView(isFocus ? 'editor' : 'focus');
+                            pulse(0.8);
+                          }}
+                          className="hover:text-[#0d0e11] transition cursor-pointer"
+                        >
+                          {isFocus ? '기본 보기' : '집중 모드'}
+                        </button>
+                        <span>·</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setView('archive');
+                            pulse(0.7);
+                          }}
+                          className="hover:text-[#0d0e11] transition cursor-pointer"
+                        >
+                          아카이브
+                        </button>
+                        <span>·</span>
+                        <button
+                          type="button"
+                          onClick={handleCopyMarkdown}
+                          className="hover:text-[#0d0e11] transition inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          {copiedToast && <Check className="w-3.5 h-3.5" />}
+                          <span>{copiedToast ? '마크다운 복사됨' : '마크다운 복사'}</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+
+                {/* RIGHT FLOATING BEVELED CLEAR LIQUID GLASS FEEDBACK LENS */}
+                {!isFocus && (
+                  <FeedbackLensPanel
+                    feedbacks={activeNote.feedbacks}
+                    onAdd={(text) =>
+                      updateActiveNote((n) => ({
+                        ...n,
+                        feedbacks: [...n.feedbacks, { id: `fb-${Date.now()}`, text, done: false }],
+                      }))
+                    }
+                    onToggle={(id) =>
+                      updateActiveNote((n) => ({
+                        ...n,
+                        feedbacks: n.feedbacks.map((f) =>
+                          f.id === id ? { ...f, done: !f.done } : f
+                        ),
+                      }))
+                    }
+                    onDelete={(id) =>
+                      updateActiveNote((n) => ({
+                        ...n,
+                        feedbacks: n.feedbacks.filter((f) => f.id !== id),
+                      }))
+                    }
+                    mobileOpen={mobileFeedbackOpen}
+                    onMobileClose={() => setMobileFeedbackOpen(false)}
+                  />
+                )}
+              </div>
+
+              {/* Mobile Floating GPU Liquid Glass Feedback Lens Pill (Thumb-Zone) */}
+              {!isFocus && (
+                <div className="lg:hidden fixed bottom-5 right-5 z-30 flex items-center gap-2">
+                  <button
+                    type="button"
+                    data-glass-lens="mobile-pill"
+                    onClick={() => setMobileFeedbackOpen(true)}
+                    className="gpu-glass-shell px-4 py-2.5 rounded-full text-[13px] font-semibold text-[#0d0e11] glass-ink flex items-center gap-2 cursor-pointer"
+                  >
+                    <span className="relative z-10">피드백 렌즈</span>
+                    <span className="relative z-10 font-mono text-[12px] text-[#5e6472]">
+                      {activeNote.feedbacks.length}
+                    </span>
+                  </button>
+                </div>
+              )}
+            </motion.section>
+          )
+        )}
+      </main>
+
+      {/* ⌘K BEVELED CRYSTAL SEARCH OVERLAY */}
+      <SearchOverlay
+        open={searchOpen}
+        notes={notes}
+        onClose={() => setSearchOpen(false)}
+        onSelect={(id) => {
+          setActiveNoteId(id);
+          setView('editor');
+          pulse(0.75);
+        }}
+      />
+    </div>
+  );
+}
