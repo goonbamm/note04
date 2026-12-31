@@ -136,26 +136,40 @@ export const KineticGlassHeader: React.FC<KineticGlassHeaderProps> = ({
             </div>
           </div>
         ) : (
-          /* EDITOR VIEW: Exact Concept 4 Proportions (Left 04 + Centered Crystal Pill) */
+          /* EDITOR VIEW: Exact Concept 4 Proportions (Left 04 + Centered Crystal Pill + Right Theme Glass Orb) */
           <div className="w-full relative flex flex-col sm:flex-row sm:items-start justify-between gap-4 -mt-1 sm:-mt-4">
-            <button
-              type="button"
-              onClick={onToggleArchive}
-              className="text-left group cursor-pointer shrink-0"
-              title="아카이브 목록 열기"
-            >
-              <div className="text-[40px] sm:text-[50px] font-bold tracking-[-0.04em] text-[var(--ink-primary)] leading-none group-hover:opacity-75 transition">
-                {activeNum}
-              </div>
-              <div className="mt-1.5 text-[10px] sm:text-[11px] font-mono tracking-[0.16em] text-[var(--ink-muted)] uppercase">
-                SYSTEM / NOTE
-              </div>
-            </button>
+            <div className="w-full sm:w-auto flex items-center justify-between">
+              <button
+                type="button"
+                onClick={onToggleArchive}
+                className="text-left group cursor-pointer shrink-0"
+                title="아카이브 목록 열기"
+              >
+                <div className="text-[40px] sm:text-[50px] font-bold tracking-[-0.04em] text-[var(--ink-primary)] leading-none group-hover:opacity-75 transition">
+                  {activeNum}
+                </div>
+                <div className="mt-1.5 text-[10px] sm:text-[11px] font-mono tracking-[0.16em] text-[var(--ink-muted)] uppercase">
+                  SYSTEM / NOTE
+                </div>
+              </button>
+
+              {/* Mobile top-right circular Light/Dark Liquid Glass orb (always visible on 390px iPhone!) */}
+              <button
+                type="button"
+                data-glass-lens="mobile-pill"
+                onClick={onToggleTheme}
+                title={themeLabel}
+                aria-label={themeLabel}
+                className="sm:hidden gpu-glass-shell w-10 h-10 rounded-full flex items-center justify-center text-[var(--ink-primary)] cursor-pointer shrink-0"
+              >
+                <ThemeIcon className="relative z-10 w-[18px] h-[18px] stroke-[1.9]" />
+              </button>
+            </div>
 
             <div className="sm:absolute sm:left-1/2 sm:-translate-x-1/2 sm:top-0 max-w-full">
               <div
                 data-glass-lens="header-pill"
-                className="h-[48px] sm:h-[56px] px-4 sm:px-6 rounded-full inline-flex items-center gap-2 sm:gap-3.5 max-w-full overflow-x-auto no-scrollbar"
+                className="h-[48px] sm:h-[56px] px-4 sm:px-7 rounded-full inline-flex items-center gap-2 sm:gap-3.5 max-w-full overflow-x-auto no-scrollbar"
               >
                 {recentThree.map((n, idx) => {
                   const isCurrent = n.id === activeNote?.id;
@@ -177,7 +191,7 @@ export const KineticGlassHeader: React.FC<KineticGlassHeaderProps> = ({
                   );
                 })}
 
-                <div className="flex items-center gap-1 pl-1.5 sm:pl-2.5 ml-0.5">
+                <div className="flex items-center gap-1.5 pl-2 sm:pl-3 ml-0.5">
                   <button
                     type="button"
                     onClick={onOpenSearch}
@@ -196,20 +210,23 @@ export const KineticGlassHeader: React.FC<KineticGlassHeaderProps> = ({
                   >
                     <Plus className="w-[17px] h-[17px] stroke-[2]" />
                   </button>
-                  <button
-                    type="button"
-                    onClick={onToggleTheme}
-                    title={themeLabel}
-                    aria-label={themeLabel}
-                    className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--ink-secondary)] hover:text-[var(--ink-primary)] hover:bg-[var(--hover-wash)] transition cursor-pointer"
-                  >
-                    <ThemeIcon className="w-[16px] h-[16px] stroke-[1.9]" />
-                  </button>
                 </div>
               </div>
             </div>
 
-            <div className="hidden sm:block w-[92px] shrink-0" />
+            {/* Desktop top-right circular Light/Dark Liquid Glass orb (clean symmetry with Left 04) */}
+            <div className="hidden sm:flex w-[92px] justify-end pt-1 shrink-0">
+              <button
+                type="button"
+                data-glass-lens="mobile-pill"
+                onClick={onToggleTheme}
+                title={themeLabel}
+                aria-label={themeLabel}
+                className="gpu-glass-shell w-11 h-11 rounded-full flex items-center justify-center text-[var(--ink-primary)] hover:scale-105 active:scale-95 transition cursor-pointer"
+              >
+                <ThemeIcon className="relative z-10 w-[18px] h-[18px] stroke-[1.9]" />
+              </button>
+            </div>
           </div>
         )}
       </div>
